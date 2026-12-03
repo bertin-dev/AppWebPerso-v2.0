@@ -1,0 +1,186 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { publicClient } from "./supabase/public";
+import type { Platform } from "./site";
+import type {
+  AgendaItem,
+  Media,
+  OngoingProject,
+  Post,
+  PostCategory,
+  Project,
+  PublicComment,
+  QuoteModule,
+  QuoteModuleCategory,
+  Service,
+  Solution,
+  SolutionCategory,
+} from "./types";
+
+/** Étiquettes de cache invalidées par les actions de /admin. */
+export const TAGS = {
+  projects: "projects",
+  posts: "posts",
+  comments: "comments",
+  home: "home",
+  services: "services",
+} as const;
+
+/** Exécute une requête Supabase ; renvoie `fallback` si Supabase n'est pas configuré ou en erreur. */
+async function run<T>(
+  fallback: T,
+  query: (db: NonNullable<ReturnType<typeof publicClient>>) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<T> {
+  const db = publicClient();
+  if (!db) return fallback;
+  const { data, error } = await query(db);
+  if (error) {
+    console.error("[supabase]", error.message);
+    return fallback;
+  }
+  return (data as T) ?? fallback;
+}
+
+// ------------------------------------------------------------------ Projets
+const PROJECT_FIELDS = "*, project_images(id, project_id, path, alt, sort_order)";
+
+export async function getProjects(): Promise<Project[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.projects);
+  const list = await run<Project[]>([], (db) =>
+    db
+      .from("projects")
+      .select(PROJECT_FIELDS)
+      .order("started_on", { ascending: false, nullsFirst: false })
+      .order("sort_order"),
+  );
+  return list.map(sortImages);
+}
+
+export async function getProject(slug: string): Promise<Project | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.projects);
+  const p = await run<Project | null>(null, (db) => db.from("projects").select(PROJECT_FIELDS).eq("slug", slug).maybeSingle());
+  return p ? sortImages(p) : null;
+}
+
+function sortImages(p: Project): Project {
+  return { ...p, project_images: [...(p.project_images ?? [])].sort((a, b) => a.sort_order - b.sort_order) };
+}
+
+// --------------------------------------------------------------------- Blog
+const POST_LIST_FIELDS = "id, slug, title, excerpt, cover_path, keywords, category_id, published_at, created_at, updated_at, post_categories(id, name, slug)";
+
+export async function getPosts(categorySlug?: string): Promise<Post[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.posts);
+  const posts = await run<Post[]>([], (db) =>
+    db.from("posts").select(POST_LIST_FIELDS).order("published_at", { ascending: false }),
+  );
+  return categorySlug ? posts.filter((p) => p.post_categories?.slug === categorySlug) : posts;
+}
+
+export async function getPost(slug: string): Promise<Post | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.posts);
+  return run<Post | null>(null, (db) =>
+    db.from("posts").select("*, post_categories(id, name, slug)").eq("slug", slug).maybeSingle(),
+  );
+}
+
+export async function getPostCategories(): Promise<PostCategory[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.posts);
+  return run<PostCategory[]>([], (db) => db.from("post_categories").select("id, name, slug").order("name"));
+}
+
+export async function getComments(postId: number): Promise<PublicComment[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.comments, `comments:${postId}`);
+  return run<PublicComment[]>([], (db) =>
+    db
+      .from("public_comments")
+      .select("id, post_id, parent_id, author_name, content, is_admin_reply, created_at")
+      .eq("post_id", postId)
+      .order("created_at"),
+  );
+}
+
+// ------------------------------------------------------- Accueil / À propos
+export async function getMedia(page: Media["page"]): Promise<Media[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.home);
+  return run<Media[]>([], (db) => db.from("media").select("*").eq("page", page).order("sort_order"));
+}
+
+export async function getAgenda(): Promise<AgendaItem[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.home);
+  return run<AgendaItem[]>([], (db) => db.from("agenda_items").select("*").order("starts_at", { ascending: false }));
+}
+
+export async function getOngoingProjects(): Promise<OngoingProject[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.home);
+  return run<OngoingProject[]>([], (db) =>
+    db.from("ongoing_projects").select("*").order("created_at", { ascending: false }),
+  );
+}
+
+// --------------------------------------------------------- Services & devis
+export async function getServices(): Promise<Service[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.services);
+  return run<Service[]>([], (db) => db.from("services").select("*").order("sort_order"));
+}
+
+export type QuoteCatalog = { category: QuoteModuleCategory; modules: QuoteModule[] }[];
+
+export async function getQuoteCatalog(platform: Platform): Promise<QuoteCatalog> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.services);
+  const [categories, modules] = await Promise.all([
+    run<QuoteModuleCategory[]>([], (db) => db.from("quote_module_categories").select("id, name, sort_order").order("sort_order")),
+    run<(QuoteModule & { quote_module_platforms: { platform: Platform }[] })[]>([], (db) =>
+      db
+        .from("quote_modules")
+        .select("id, category_id, title, description, active, quote_module_platforms!inner(platform)")
+        .eq("quote_module_platforms.platform", platform)
+        .order("title"),
+    ),
+  ]);
+  return categories
+    .map((category) => ({
+      category,
+      modules: modules
+        .filter((m) => m.category_id === category.id)
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        .map(({ quote_module_platforms: _p, ...m }) => m),
+    }))
+    .filter((g) => g.modules.length > 0);
+}
+
+export async function getSolutions(): Promise<{ category: SolutionCategory; solutions: Solution[] }[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.services);
+  const [categories, solutions] = await Promise.all([
+    run<SolutionCategory[]>([], (db) => db.from("solution_categories").select("*").order("sort_order")),
+    run<Solution[]>([], (db) => db.from("solutions").select("*").order("sort_order")),
+  ]);
+  return categories.map((category) => ({
+    category,
+    solutions: solutions.filter((s) => s.category_id === category.id),
+  }));
+}

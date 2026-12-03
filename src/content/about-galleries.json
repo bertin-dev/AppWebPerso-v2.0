@@ -1,0 +1,85 @@
+[
+  {
+    "slug": "entreprise",
+    "label": "Entreprise",
+    "images": [
+      "/img/apropos/Entreprise/IMG-20190624-WA0040 copie.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0040.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0043.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0048.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0050.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0055.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0059.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0072.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0074.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0075.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0082.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0093.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0095.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0096copie.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0097.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0099.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0108.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0114.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0116.jpg",
+      "/img/apropos/Entreprise/IMG-20190624-WA0117.jpg",
+      "/img/apropos/Entreprise/profil.jpg"
+    ]
+  },
+  {
+    "slug": "communaute",
+    "label": "Communauté",
+    "images": [
+      "/img/apropos/Communaute/IMG-20190624-WA0049.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0057.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0061.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0064.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0073.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0076.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0081.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0083.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0092.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0100.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0102.jpg",
+      "/img/apropos/Communaute/IMG-20190624-WA0105.jpg"
+    ]
+  },
+  {
+    "slug": "ecole",
+    "label": "École",
+    "images": [
+      "/img/apropos/Ecole/IMG-20190624-WA0038.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0039.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0042.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0046.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0051.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0053.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0054.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0056.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0060.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0063.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0065.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0066.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0067.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0071.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0079.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0080.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0090.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0094.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0104.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0111.jpg",
+      "/img/apropos/Ecole/IMG-20190624-WA0112.jpg"
+    ]
+  },
+  {
+    "slug": "loisirs",
+    "label": "Loisirs",
+    "images": [
+      "/img/apropos/Loisirs/IMG-20190624-WA0103.jpg",
+      "/img/apropos/Loisirs/IMG-20190624-WA0109.jpg",
+      "/img/apropos/Loisirs/IMG-20190624-WA0110.jpg",
+      "/img/apropos/Loisirs/IMG-20190624-WA0113.jpg",
+      "/img/apropos/Loisirs/IMG-20190624-WA0118.jpg"
+    ]
+  }
+]
