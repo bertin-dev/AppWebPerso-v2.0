@@ -1,31 +1,90 @@
-<p align="center"><a href="http://bertin-mounok.com" target="_blank"><img src="http://bertin-mounok.com/Public/img/bertin-mounok.png" width="400" alt="bertin-dev"></a></p>
+Refonte du portfolio PHP (conservé dans [`legacy/`](legacy/) pour référence) en **Next.js 16** (App Router, Cache Components), hébergé sur **Vercel**, avec **Supabase** (Postgres, Auth, Storage) comme back-end.
 
-<p align="center">
-<a href="#"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+- Site public : accueil, portfolio, blog (commentaires modérés), services + demande de devis, compétences, culture, à propos, contact.
+- Administration (`/admin`) : projets et images, articles, modération des commentaires, messages, demandes de devis, accueil (images, agenda, projets en cours), catalogue des services, newsletter (export CSV).
+- Statistiques de visite : Vercel Analytics.
 
-## About AppWebPerso
+> Aucun Docker n'est nécessaire : on travaille directement avec un projet Supabase hébergé.
 
-AppWebPerso at first is a web platform in which I highlight all my skills acquired over the years and then it also 
-allows to offer services in the field of technologies to companies and individuals. finally, it gives tips for 
-solving relevant technology-related problems.
+## Structure
 
+| Dossier | Rôle |
+| --- | --- |
+| `src/app/(site)` | Pages publiques |
+| `src/app/admin` | Espace d'administration (protégé par `src/proxy.ts` + vérification `is_admin()`) |
+| `src/lib/data.ts` | Lectures publiques mises en cache (`"use cache"` + tags invalidés par l'admin) |
+| `src/content` | Contenus statiques extraits de l'ancien site (culture, à propos) |
+| `supabase/migrations` | Schéma SQL, RLS, bucket `media` |
+| `supabase/seed.sql` | Contenu public migré depuis l'ancienne base |
+| `scripts/` | Scripts de migration (base MySQL → SQL Postgres, images → Storage) |
 
+## Mise en route
 
+### 1. Projet Supabase
 
+1. Créer un projet sur [supabase.com](https://supabase.com) (région la plus proche, ex. *Frankfurt*).
+2. Appliquer le schéma, **au choix** :
+   - en CLI : `npx supabase login`, `npx supabase link --project-ref <ref>`, puis `npx supabase db push` ;
+   - ou coller le contenu de `supabase/migrations/20261202000000_init.sql` dans *SQL Editor* et l'exécuter.
+3. Charger le contenu : exécuter `supabase/seed.sql` dans *SQL Editor* (ou `npx supabase db push --include-seed`).
+4. Données privées (abonnés newsletter, messages) : exécuter `scripts/out/private-seed.sql` dans *SQL Editor*. Ce fichier n'est **pas** versionné.
 
-# Version
-- **[V1.0]** Complete successful
+### 2. Variables d'environnement
 
+Copier `.env.example` en `.env.local` et renseigner les valeurs (*Project Settings → API* dans Supabase) :
 
+| Variable | Rôle |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | URL publique du site |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accès public Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | Côté serveur uniquement (formulaires publics, script d'images). Ne jamais l'exposer. |
+| `RATE_LIMIT_SALT` | Chaîne aléatoire pour hacher les IP (anti-spam) |
+| `RESEND_API_KEY`, `MAIL_FROM`, `CONTACT_TO_EMAIL` | Facultatif : notification e-mail des messages/devis via [Resend](https://resend.com) |
 
+### 3. Images
 
-## Security Vulnerabilities
+Les 166 images de l'ancien site ont été extraites dans `scripts/out/storage` (non versionné). Pour les envoyer dans le bucket `media` :
 
-If you discover a security vulnerability within AppWebPerso, please send an e-mail to bertin.dev via 
-[bertmoun@yahoo.fr](mailto:bertmoun@yahoo.fr) All security vulnerabilities will be promptly addressed.
+```bash
+node --env-file=.env.local scripts/upload-storage.mjs
+```
 
+Pour régénérer `seed.sql` et les images depuis le dump MySQL (`bertin_dev_db.sql`, non versionné) : `node scripts/migrate-legacy.mjs`.
 
-## License
+### 4. Compte administrateur
 
-This code is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+1. Supabase → *Authentication → Users → Add user* : créer votre utilisateur (e-mail + mot de passe, « Auto confirm »).
+2. Dans *SQL Editor* :
+   ```sql
+   insert into public.admin_users (user_id)
+   select id from auth.users where email = 'votre@email';
+   ```
+3. Désactiver les inscriptions publiques : *Authentication → Sign In / Providers → Allow new users to sign up* = off.
+
+Se connecter ensuite sur `/admin/login`.
+
+### 5. Développement local
+
+```bash
+npm install
+npm run dev     # http://localhost:3000
+npm run lint
+npx tsc --noEmit
+```
+
+Sans variables Supabase, le site démarre quand même (listes vides).
+
+### 6. Déploiement Vercel
+
+1. Importer le dépôt dans Vercel (framework détecté automatiquement).
+2. Ajouter les variables d'environnement ci-dessus (Production + Preview).
+3. Activer *Analytics* dans l'onglet du projet.
+4. Brancher le domaine. Les anciennes URL (`/Public/index.php?id_page=…`) sont redirigées automatiquement (`next.config.ts`).
+5. Dans Supabase → *Authentication → URL Configuration*, mettre l'URL du site en *Site URL*.
+
+## Sécurité
+
+- Toutes les tables ont la RLS activée : lecture publique du contenu publié seulement, écriture réservée aux administrateurs (`is_admin()`).
+- Les formulaires publics (contact, devis, commentaires, newsletter) passent par des actions serveur avec validation zod, champ piège, délai minimal et limitation de débit par IP hachée.
+- Les commentaires ne sont visibles qu'après validation dans `/admin/commentaires`.
+- Le dump SQL et `scripts/out/` contiennent des données personnelles : ils sont exclus de Git (`.gitignore`).
