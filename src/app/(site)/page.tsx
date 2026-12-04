@@ -1,166 +1,304 @@
+import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
+import { JsonLd } from "@/components/json-ld";
 import Image from "next/image";
 import Link from "next/link";
+import { skillGroups, tools } from "@/content/skills";
+import { clientCountries, education, experiences, profile } from "@/content/profile";
+import { hasLogo, TechLogo } from "@/components/tech-logo";
 import { getAgenda, getMedia, getOngoingProjects, getPosts, getProjects } from "@/lib/data";
-import { PLATFORMS, site } from "@/lib/site";
+import { PLATFORMS, site, type Platform } from "@/lib/site";
 import { mediaUrl } from "@/lib/supabase/env";
-import { formatDate, PostCard, ProjectCard } from "@/components/ui";
+import { IconArrowRight, IconCalendar, IconCompass, IconLayers, IconCode, IconQuote, IconRocket, PLATFORM_ICONS } from "@/components/icons";
+import { Spotlight } from "@/components/motion/spotlight";
+import { formatDate, PostCard, ProjectCard, SectionHeading } from "@/components/ui";
 
-const SERVICES_INTRO: Record<keyof typeof PLATFORMS, string> = {
-  web: "Sites vitrines, plateformes métier et applications web sur mesure, rapides et bien référencées.",
-  mobile: "Applications Android natives et multiplateformes, y compris paiement NFC et services connectés.",
-  windows: "Logiciels de gestion et progiciels (paie, RH, stock, caisse) pour les entreprises.",
+export const metadata: Metadata = { alternates: { canonical: "/" }, openGraph: { url: "/" } };
+
+const SERVICES_INTRO: Record<Platform, string> = {
+  web: "Plateformes SaaS, marketplaces et applications métier avec Laravel, React, .NET ou Next.js : rapides, sécurisées et bien référencées.",
+  mobile: "Applications iOS et Android en Flutter ou React Native : paiement Mobile Money, NFC / QR, temps réel, notifications push.",
+  windows: "Logiciels de gestion et ERP sur mesure en C# / .NET (paie, RH, stock, caisse) et intégrations Odoo.",
 };
+
+const PROCESS = [
+  { icon: IconCompass, title: "Audit & analyse", text: "Comprendre votre métier, cadrer le besoin et rédiger un cahier des charges clair." },
+  { icon: IconLayers, title: "Conception", text: "Architecture, modèle de données et maquettes validés avec vous avant d'écrire une ligne." },
+  { icon: IconCode, title: "Implémentation", text: "Développement itératif, code testé et relu, démonstrations régulières de l'avancement." },
+  { icon: IconRocket, title: "Déploiement & suivi", text: "Mise en production, formation des équipes, transfert de compétences et maintenance." },
+];
+
+const CODE: [string, string][] = [
+  ["nom", '"Bertin Mounok"'],
+  ["rôle", `"${profile.headline}"`],
+  ["expérience", `"${profile.yearsExperience}+ ans"`],
+  ["stack", '[".NET", "Laravel", "React", "Flutter"]'],
+  ["cloud", '["Azure", "AWS", "Supabase"]'],
+  ["ia", '["Claude Code", "Gemini"]'],
+  ["remote", "true"],
+];
 
 export default async function HomePage() {
   "use cache";
   cacheLife("days");
-  const [media, projects, posts, agenda, ongoing] = await Promise.all([
-    getMedia("home"),
-    getProjects(),
-    getPosts(),
-    getAgenda(),
-    getOngoingProjects(),
-  ]);
+  const [media, projects, posts, agenda, ongoing] = await Promise.all([getMedia("home"), getProjects(), getPosts(), getAgenda(), getOngoingProjects()]);
   const hero = media.find((m) => m.placement === "hero");
   const highlights = media.filter((m) => m.placement === "top");
   const quotes = media.filter((m) => m.placement === "bottom");
   const values = media.filter((m) => m.placement === "footer");
-  const firstYear = Math.min(...projects.map((p) => Number(p.started_on?.slice(0, 4))).filter(Boolean), 2014);
+  const years = profile.yearsExperience;
+  const seen = new Set<string>();
+  const logos = [...skillGroups.flatMap((g) => g.skills), ...tools].filter((s) => {
+    const key = s.si ?? s.icon ?? s.name;
+    if (!hasLogo(s) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
   return (
     <>
-      {/* ------------------------------------------------------------ Hero */}
-      <section className="border-b border-border bg-surface">
-        <div className="container-page grid items-center gap-10 py-16 md:grid-cols-[1.2fr_1fr] md:py-24">
+      {/* ================================================================ Hero */}
+      <section className="bg-grid relative overflow-hidden border-b border-navy/70">
+        <div aria-hidden className="absolute -top-32 -left-32 size-[32rem] rounded-full bg-brand/15 blur-3xl" />
+        <div aria-hidden className="absolute right-0 bottom-0 size-[28rem] rounded-full bg-navy/50 blur-3xl" />
+        <div className="container-page relative grid items-center gap-14 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr]">
           <div>
-            <p className="eyebrow">Consultant développeur · {site.location}</p>
-            <h1 className="mt-3 text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-              Vous cherchez un développeur qui va <span className="text-brand">de l&apos;analyse au déploiement</span>&nbsp;?
-            </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
-              Geek de l&apos;informatique depuis l&apos;âge de 17 ans, je conçois des applications web, mobiles et Windows
-              pour les entreprises : audit &amp; conseil, transfert de compétences, analyse, conception, implémentation et déploiement.
+            <p className="animate-in inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs text-success" style={{ "--i": 0 } as React.CSSProperties}>
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-[ping-soft_1.6s_ease-out_infinite] rounded-full bg-success" />
+                <span className="relative inline-flex size-2 rounded-full bg-success" />
+              </span>
+              Disponible pour de nouveaux projets
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/services" className="btn-primary px-5 py-2.5">
-                Demander un devis
+            <p className="animate-in mt-3 ml-0 inline-flex items-center gap-2 rounded-full border border-[#ff7900]/40 bg-[#ff7900]/10 px-3 py-1 text-xs text-[#ffb067] sm:ml-2" style={{ "--i": 0 } as React.CSSProperties}>
+              🏆 {profile.award.label} {profile.award.year}
+            </p>
+            <p className="eyebrow animate-in mt-6" style={{ "--i": 1 } as React.CSSProperties}>
+              {profile.headline} · {years}+ ans d&apos;expérience
+            </p>
+            <h1 className="title-caps animate-in mt-4 text-4xl leading-[1.1] text-balance sm:text-6xl" style={{ "--i": 2 } as React.CSSProperties}>
+              De l&apos;analyse au déploiement, je construis vos applications{" "}
+              <span className="words" aria-label="web, mobiles et Windows">
+                <span aria-hidden>
+                  {["Web", "Mobiles", "Windows", "Web"].map((w, i) => (
+                    <span key={i} className="text-gradient">
+                      {w}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            </h1>
+            <p className="animate-in mt-6 max-w-xl text-lg text-muted" style={{ "--i": 3 } as React.CSSProperties}>
+              Basé à Yaoundé, je conçois des solutions web et mobiles robustes pour des clients au Cameroun, aux États-Unis, au
+              Royaume-Uni, en France et au Sénégal : .NET, Laravel, React / React Native et Flutter, avec intégrations paiement, cloud
+              et blockchain.
+            </p>
+            <div className="animate-in mt-9 flex flex-wrap items-center gap-3" style={{ "--i": 4 } as React.CSSProperties}>
+              <Link href="/services" className="btn-primary px-6 py-3">
+                Composer mon devis <IconArrowRight className="size-4" />
               </Link>
-              <Link href="/portfolio" className="btn-secondary px-5 py-2.5">
+              <Link href="/portfolio" className="btn-secondary px-6 py-3">
                 Voir mes réalisations
               </Link>
+              <span className="hidden text-xs text-muted sm:inline">
+                ou <kbd className="rounded border border-navy bg-surface-2 px-1.5 py-0.5 font-mono text-[10px]">Ctrl K</kbd> pour tout explorer
+              </span>
             </div>
-            <dl className="mt-10 grid max-w-md grid-cols-3 gap-4">
+            <dl className="animate-in mt-12 grid max-w-lg grid-cols-3 divide-x divide-navy/80 rounded-xl border border-navy/80 bg-[var(--glass)] backdrop-blur" style={{ "--i": 5 } as React.CSSProperties}>
               {[
-                [`${projects.length || 12}+`, "projets livrés"],
-                [`${new Date().getUTCFullYear() - firstYear}+`, "années d'expérience"],
-                ["3", "plateformes"],
-              ].map(([value, label]) => (
-                <div key={label}>
+                [years, "+", "ans d'expérience"],
+                [Math.max(projects.length, 20), "+", "projets livrés"],
+                [clientCountries.length, "", "pays clients"],
+              ].map(([value, suffix, label]) => (
+                <div key={label} className="px-4 py-4 text-center">
                   <dt className="sr-only">{label}</dt>
-                  <dd className="text-3xl font-bold text-brand">{value}</dd>
-                  <dd className="text-xs text-muted">{label}</dd>
+                  <dd className="text-3xl font-bold text-white">
+                    <span className="sr-only">{value}</span>
+                    <span aria-hidden className="counter" style={{ "--to": value } as React.CSSProperties} />
+                    <span className="text-brand">{suffix}</span>
+                  </dd>
+                  <dd className="mt-1 text-[11px] tracking-wide text-muted uppercase">{label}</dd>
                 </div>
               ))}
             </dl>
           </div>
-          <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-surface-2 shadow-xl">
-            <Image
-              src={mediaUrl(hero?.path) ?? "/img/bertin-mounok.png"}
-              alt={hero?.title ?? "Bertin Mounok"}
-              fill
-              priority
-              sizes="(min-width: 768px) 40vw, 100vw"
-              className="object-cover"
-            />
+
+          {/* Fenêtre de code + portrait */}
+          <div className="animate-in relative mx-auto w-full max-w-lg" style={{ "--i": 3 } as React.CSSProperties}>
+            <div className="card overflow-hidden font-mono text-[13px] leading-relaxed shadow-[0_30px_80px_-30px_rgb(36_135_199/0.6)]">
+              <div className="flex items-center gap-2 border-b border-navy/80 bg-black/30 px-4 py-3">
+                <span className="size-3 rounded-full bg-[#ff5f57]" />
+                <span className="size-3 rounded-full bg-[#febc2e]" />
+                <span className="size-3 rounded-full bg-[#28c840]" />
+                <span className="ml-3 text-xs text-muted">bertin.dev.ts</span>
+              </div>
+              <pre className="overflow-x-auto p-5 pr-28 sm:pr-36">
+                <code>
+                  <span className="text-[#c792ea]">const</span> <span className="text-brand-strong">developpeur</span> <span className="text-muted">=</span> {"{"}
+                  {"\n"}
+                  {CODE.map(([k, v]) => (
+                    <span key={k}>
+                      {"  "}
+                      <span className="text-[#82aaff]">{k}</span>
+                      <span className="text-muted">: </span>
+                      <span className={v === "true" ? "text-[#f78c6c]" : "text-[#c3e88d]"}>{v}</span>
+                      <span className="text-muted">,</span>
+                      {"\n"}
+                    </span>
+                  ))}
+                  {"};"}
+                  {"\n\n"}
+                  <span className="text-muted">{"// "}prêt à démarrer votre projet</span>
+                  {"\n"}
+                  <span className="text-[#c792ea]">await</span> <span className="text-brand-strong">developpeur</span>.<span className="text-[#82aaff]">livrer</span>(
+                  <span className="text-[#c3e88d]">&quot;votre idée&quot;</span>);<span className="caret ml-1" aria-hidden />
+                </code>
+              </pre>
+            </div>
+            <div className="ring-glow animate-float absolute -right-3 -bottom-10 size-32 rounded-2xl sm:-right-8 sm:size-40">
+              <div className="relative size-full overflow-hidden rounded-2xl border border-navy bg-surface-2">
+                <Image src={mediaUrl(hero?.path) ?? "/img/bertin-mounok.png"} alt={hero?.title ?? site.name} fill priority sizes="160px" className="object-cover" />
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* -------------------------------------------------------- Services */}
-      <section className="container-page py-16">
-        <p className="eyebrow">Services</p>
-        <h2 className="mt-2 text-3xl font-bold tracking-tight">Créateur de valeur pour les entreprises</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {Object.entries(PLATFORMS).map(([key, p]) => (
-            <Link key={key} href={`/services/${key}`} className="card group p-6 transition hover:border-brand">
-              <h3 className="text-lg font-semibold group-hover:text-brand">{p.label}</h3>
-              <p className="mt-2 text-sm text-muted">{SERVICES_INTRO[key as keyof typeof PLATFORMS]}</p>
-              <p className="mt-4 text-sm font-medium text-brand">Composer mon devis →</p>
-            </Link>
-          ))}
+      {/* ======================================================== Technologies */}
+      {logos.length > 0 && (
+        <section aria-label="Technologies maîtrisées" className="border-b border-navy/60 bg-black/20 py-6">
+          <div className="marquee overflow-hidden" style={{ "--marquee-duration": "55s" } as React.CSSProperties}>
+            <ul className="marquee-track gap-10">
+              {[...logos, ...logos].map((s, i) => (
+                <li key={`${s.name}-${i}`} aria-hidden={i >= logos.length} className="flex shrink-0 items-center gap-3 text-sm text-muted">
+                  <span className="grid size-9 place-items-center rounded-lg bg-white/90 p-1.5">
+                    <TechLogo skill={s} />
+                  </span>
+                  {s.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {/* ============================================================ Services */}
+      <section className="container-page py-24">
+        <SectionHeading eyebrow="Services" title="Créateur de valeur pour les entreprises" action={{ href: "/services", label: "Tous les services" }}>
+          Trois plateformes, une même exigence : un logiciel fiable, maintenable et pensé pour vos utilisateurs.
+        </SectionHeading>
+        <Spotlight className="reveal-stagger mt-12 grid gap-5 md:grid-cols-3">
+          {(Object.keys(PLATFORMS) as Platform[]).map((key, i) => {
+            const Icon = PLATFORM_ICONS[key];
+            return (
+              <Link key={key} href={`/services/${key}`} className="card card-hover spot group flex flex-col p-7" style={{ "--i": i } as React.CSSProperties}>
+                <span className="grid size-12 place-items-center rounded-xl border border-brand/50 bg-brand/10 text-brand-strong transition group-hover:scale-110 group-hover:bg-brand/20">
+                  <Icon className="size-6" />
+                </span>
+                <h3 className="mt-6 text-xl font-bold text-white [font-variant:small-caps]">{PLATFORMS[key].label}</h3>
+                <p className="mt-2 flex-1 text-sm text-muted">{SERVICES_INTRO[key]}</p>
+                <span className="mt-6 inline-flex items-center gap-1.5 text-sm text-brand transition-all group-hover:gap-3 group-hover:text-brand-strong">
+                  Composer mon devis <IconArrowRight className="size-4" />
+                </span>
+              </Link>
+            );
+          })}
+        </Spotlight>
+      </section>
+
+      {/* ============================================================ Démarche */}
+      <section className="bg-pattern border-y border-navy/70 py-24">
+        <div className="container-page">
+          <SectionHeading eyebrow="Démarche" title="Une méthode éprouvée, en quatre temps">
+            Chaque projet suit le même fil conducteur, pour livrer ce qui était prévu, quand c&apos;était prévu.
+          </SectionHeading>
+          <ol className="reveal-stagger relative mt-14 grid gap-8 md:grid-cols-4">
+            <span aria-hidden className="rule-gradient absolute top-7 right-[12.5%] left-[12.5%] hidden !w-auto md:block" />
+            {PROCESS.map((step, i) => (
+              <li key={step.title} className="relative text-center" style={{ "--i": i } as React.CSSProperties}>
+                <span className="relative mx-auto grid size-14 place-items-center rounded-full border border-brand/60 bg-surface-2 text-brand-strong shadow-[0_0_30px_-5px_rgb(36_135_199/0.7)]">
+                  <step.icon className="size-6" />
+                  <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full bg-brand font-mono text-[10px] font-bold text-white">
+                    0{i + 1}
+                  </span>
+                </span>
+                <h3 className="mt-5 text-lg font-bold text-white [font-variant:small-caps]">{step.title}</h3>
+                <p className="mx-auto mt-2 max-w-xs text-sm text-muted">{step.text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
-      {/* ----------------------------------------------------- Points forts */}
+      {/* ======================================================== Points forts */}
       {highlights.length > 0 && (
-        <section className="container-page pb-16">
-          <div className="grid gap-4 md:grid-cols-3">
-            {highlights.map((m) => {
+        <section className="container-page pt-24">
+          <Spotlight className="reveal-stagger grid gap-5 md:grid-cols-3">
+            {highlights.map((m, i) => {
               const [title, ...rest] = (m.description ?? "").split(/\.-|-(?=[A-Z])/);
               return (
-                <figure key={m.id} className="card overflow-hidden">
-                  <div className="relative aspect-[16/10]">
-                    <Image src={mediaUrl(m.path)!} alt={m.title ?? ""} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
+                <figure key={m.id} className="card card-hover spot group overflow-hidden" style={{ "--i": i } as React.CSSProperties}>
+                  <div className="relative aspect-[16/10] overflow-hidden">
+                    <Image src={mediaUrl(m.path)!} alt={m.title ?? ""} fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
                   </div>
                   <figcaption className="p-5">
-                    <p className="font-semibold">{title || m.title}</p>
+                    <p className="font-bold text-white [font-variant:small-caps]">{title || m.title}</p>
                     {rest.length > 0 && <p className="mt-1 text-sm text-muted">{rest.join(". ").replace(/^\.?\s*/, "")}</p>}
                   </figcaption>
                 </figure>
               );
             })}
-          </div>
+          </Spotlight>
         </section>
       )}
 
-      {/* ------------------------------------------------------ Réalisations */}
+      {/* ========================================================= Réalisations */}
       {projects.length > 0 && (
-        <section className="border-y border-border bg-surface py-16">
-          <div className="container-page">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="eyebrow">Portfolio</p>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight">Réalisations récentes</h2>
+        <section className="container-page py-24">
+          <SectionHeading eyebrow="Portfolio" title="Réalisations récentes" action={{ href: "/portfolio", label: "Tout le portfolio" }}>
+            Des applications en production, en entreprise comme en freelance.
+          </SectionHeading>
+          <Spotlight className="mt-12 grid auto-rows-fr gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {projects.slice(0, 6).map((p, i) => (
+              <div key={p.id} className={`reveal ${i === 0 ? "sm:col-span-2 lg:row-span-2" : ""}`}>
+                <ProjectCard project={p} featured={i === 0} />
               </div>
-              <Link href="/portfolio" className="btn-secondary">
-                Tout le portfolio →
-              </Link>
-            </div>
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {projects.slice(0, 6).map((p) => (
-                <ProjectCard key={p.id} project={p} />
-              ))}
-            </div>
-          </div>
+            ))}
+          </Spotlight>
         </section>
       )}
 
-      {/* ---------------------------------------------- En ce moment / agenda */}
+      {/* ===================================================== En ce moment */}
       {(ongoing.length > 0 || agenda.length > 0) && (
-        <section className="container-page grid gap-6 py-16 md:grid-cols-2">
+        <section className="container-page grid gap-5 pb-24 md:grid-cols-2">
           {ongoing.length > 0 && (
-            <div className="card p-6">
-              <h2 className="text-xl font-semibold">En ce moment</h2>
-              <ul className="mt-4 grid gap-4">
+            <div className="card reveal p-7">
+              <p className="eyebrow">En ce moment</p>
+              <ol className="mt-6 grid gap-6 border-l border-navy pl-6">
                 {ongoing.map((o) => (
-                  <li key={o.id}>
-                    <p className="font-medium">{o.title}</p>
-                    <p className="text-sm text-muted">{o.description}</p>
+                  <li key={o.id} className="relative">
+                    <span aria-hidden className="absolute top-1.5 -left-[29px] size-2.5 rounded-full bg-brand shadow-[0_0_12px_rgb(36_135_199)]" />
+                    <p className="font-bold text-white [font-variant:small-caps]">{o.title}</p>
+                    <p className="mt-1 text-sm text-muted">{o.description}</p>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </div>
           )}
           {agenda.length > 0 && (
-            <div className="card p-6">
-              <h2 className="text-xl font-semibold">Agenda</h2>
-              <ul className="mt-4 grid gap-3">
+            <div className="card reveal p-7">
+              <p className="eyebrow">Agenda</p>
+              <ul className="mt-6 grid gap-3">
                 {agenda.map((a) => (
-                  <li key={a.id} className="flex items-baseline justify-between gap-4 border-b border-border pb-3 last:border-0">
-                    <span className="font-medium">{a.label}</span>
-                    <span className="shrink-0 text-xs text-muted">
-                      {formatDate(a.starts_at, { dateStyle: "medium" })} → {formatDate(a.ends_at, { dateStyle: "medium" })}
+                  <li key={a.id} className="flex items-center gap-4 rounded-lg border border-navy/70 bg-black/20 p-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand-strong">
+                      <IconCalendar className="size-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-white">{a.label}</span>
+                      <span className="block text-xs text-muted">
+                        {formatDate(a.starts_at, { dateStyle: "medium" })} → {formatDate(a.ends_at, { dateStyle: "medium" })}
+                      </span>
                     </span>
                   </li>
                 ))}
@@ -170,30 +308,36 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ---------------------------------------------------------- Citations */}
+      {/* ============================================================ Citations */}
       {quotes.length > 0 && (
-        <section className="container-page pb-16">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {quotes.map((q) => (
-              <blockquote key={q.id} className="card p-5">
-                <p className="text-sm italic">« {q.description} »</p>
-                <footer className="mt-3 text-xs font-semibold text-muted capitalize">— {q.title}</footer>
-              </blockquote>
-            ))}
+        <section aria-label="Citations" className="border-y border-navy/60 bg-black/20 py-10">
+          <div className="marquee overflow-hidden" style={{ "--marquee-duration": `${Math.max(30, quotes.length * 12)}s` } as React.CSSProperties}>
+            <ul className="marquee-track gap-5">
+              {[...quotes, ...quotes].map((q, i) => (
+                <li key={`${q.id}-${i}`} aria-hidden={i >= quotes.length} className="w-[22rem] shrink-0">
+                  <blockquote className="card h-full p-6">
+                    <IconQuote className="size-6 text-brand" />
+                    <p className="mt-3 text-sm text-text/90 italic">{q.description}</p>
+                    <footer className="mt-4 font-mono text-xs text-brand-strong capitalize">— {q.title}</footer>
+                  </blockquote>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       )}
 
-      {/* ------------------------------------------------------------ Valeurs */}
+      {/* ============================================================== Valeurs */}
       {values.length > 0 && (
-        <section className="border-y border-border bg-surface py-16">
-          <div className="container-page grid gap-6 md:grid-cols-3">
-            {values.map((v) => (
-              <div key={v.id}>
-                <div className="relative aspect-[16/9] overflow-hidden rounded-xl">
-                  <Image src={mediaUrl(v.path)!} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover" />
+        <section className="container-page pt-24">
+          <SectionHeading eyebrow="Valeurs" title="Ce qui guide mon travail" />
+          <div className="reveal-stagger mt-12 grid gap-6 md:grid-cols-3">
+            {values.map((v, i) => (
+              <div key={v.id} className="group" style={{ "--i": i } as React.CSSProperties}>
+                <div className="relative aspect-[16/9] overflow-hidden rounded-xl border border-navy">
+                  <Image src={mediaUrl(v.path)!} alt="" fill sizes="(min-width: 768px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-105" />
                 </div>
-                <h3 className="mt-4 font-semibold capitalize">{v.title}</h3>
+                <h3 className="mt-4 text-lg font-bold text-white capitalize [font-variant:small-caps]">{v.title}</h3>
                 <p className="mt-1 text-sm text-muted">{v.description}</p>
               </div>
             ))}
@@ -201,25 +345,75 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* --------------------------------------------------------------- Blog */}
+      {/* ================================================================ Blog */}
       {posts.length > 0 && (
-        <section className="container-page py-16">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow">Blog</p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight">Derniers articles</h2>
-            </div>
-            <Link href="/blog" className="btn-secondary">
-              Tous les articles →
-            </Link>
-          </div>
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {posts.slice(0, 3).map((p) => (
-              <PostCard key={p.id} post={p} />
+        <section className="container-page pt-24">
+          <SectionHeading eyebrow="Blog" title="Derniers articles" action={{ href: "/blog", label: "Tous les articles" }} />
+          <Spotlight className="reveal-stagger mt-12 grid gap-5 md:grid-cols-3">
+            {posts.slice(0, 3).map((p, i) => (
+              <div key={p.id} style={{ "--i": i } as React.CSSProperties}>
+                <PostCard post={p} />
+              </div>
             ))}
-          </div>
+          </Spotlight>
         </section>
       )}
+
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              "@id": `${site.url}/#website`,
+              url: site.url,
+              name: site.name,
+              description: site.description,
+              inLanguage: "fr-FR",
+              publisher: { "@id": `${site.url}/#person` },
+            },
+            {
+              "@type": "Person",
+              "@id": `${site.url}/#person`,
+              name: site.name,
+              alternateName: [profile.fullName, "bertin.dev"],
+              jobTitle: profile.headline,
+              description: profile.summary,
+              url: site.url,
+              image: `${site.url}/img/bertin-mounok.png`,
+              email: `mailto:${site.email}`,
+              address: { "@type": "PostalAddress", addressLocality: "Yaoundé", addressCountry: "CM" },
+              worksFor: { "@type": "Organization", name: experiences[0].company },
+              alumniOf: education.map((e) => ({ "@type": "EducationalOrganization", name: e.school })),
+              award: `${profile.award.label} (${profile.award.year})`,
+              knowsLanguage: ["fr", "en"],
+              knowsAbout: [...skillGroups.flatMap((g) => g.skills.map((sk) => sk.name))],
+              sameAs: site.socials.map((so) => so.href),
+            },
+            {
+              "@type": "ProfessionalService",
+              "@id": `${site.url}/#service`,
+              name: `${site.name} — ${profile.headline}`,
+              url: site.url,
+              image: `${site.url}/img/bertin-mounok.png`,
+              telephone: site.phone,
+              email: site.email,
+              founder: { "@id": `${site.url}/#person` },
+              address: { "@type": "PostalAddress", addressLocality: "Yaoundé", addressCountry: "CM" },
+              areaServed: clientCountries.map((c) => ({ "@type": "Country", name: c })),
+              priceRange: "Sur devis",
+              hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: "Développement sur mesure",
+                itemListElement: (Object.keys(PLATFORMS) as Platform[]).map((k) => ({
+                  "@type": "Offer",
+                  itemOffered: { "@type": "Service", name: PLATFORMS[k].label, description: SERVICES_INTRO[k], url: `${site.url}/services/${k}` },
+                })),
+              },
+            },
+          ],
+        }}
+      />
     </>
   );
 }

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
-/* Thème de l'ancien site (design.css) : fond sombre texturé, bleu nuit #192730 / #1b4159, liens #2487c7 */
+/* =============================================================================
+   Thème hérité de l'ancien site (design.css), modernisé :
+   fond sombre texturé, bleu nuit #192730 / #1b4159, liens #2487c7 → #9ccdec
+   ============================================================================= */
 :root {
   color-scheme: dark;
   --bg: #2f2f2f;
@@ -16,6 +19,12 @@
   --accent: #f0ad4e;
   --danger: #f87171;
   --success: #4ade80;
+
+  --glass: rgb(25 39 48 / 0.55);
+  --glass-strong: rgb(25 39 48 / 0.85);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --gradient-brand: linear-gradient(90deg, #1b4159, #2487c7 55%, #9ccdec);
 }
 
 @theme inline {
@@ -38,6 +47,7 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
@@ -47,41 +57,116 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Halo bleu discret derrière la texture (fixe, animé uniquement en transform) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20vmax;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40vmax 30vmax at 15% 10%, rgb(36 135 199 / 0.13), transparent 70%),
+    radial-gradient(35vmax 30vmax at 85% 35%, rgb(27 65 89 / 0.35), transparent 70%),
+    radial-gradient(30vmax 25vmax at 50% 100%, rgb(156 205 236 / 0.06), transparent 70%);
+  animation: aurora 28s var(--ease-in-out) infinite alternate;
+}
+
+::selection {
+  background: rgb(36 135 199 / 0.45);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* =============================================================================
+   Système de design
+   ============================================================================= */
 @utility container-page {
-  @apply mx-auto w-full max-w-6xl px-4 sm:px-6;
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
 }
+
+/* Panneau « verre dépoli » : la texture reste visible au travers */
 @utility card {
-  @apply rounded-lg border border-border bg-surface;
+  @apply rounded-xl border border-navy/80 bg-[var(--glass)] shadow-[inset_0_1px_0_rgb(255_255_255/0.05),0_10px_30px_-12px_rgb(0_0_0/0.6)] backdrop-blur-md;
 }
+@utility card-hover {
+  @apply transition duration-300 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-brand/70 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.06),0_18px_40px_-14px_rgb(36_135_199/0.45)];
+}
+
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-60;
+  @apply relative isolate inline-flex items-center justify-center gap-2 overflow-hidden rounded-lg px-4 py-2 text-sm font-medium transition duration-300 ease-[var(--ease-out)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60;
 }
+/* Bouton principal : dégradé bleu nuit + reflet qui balaie au survol */
 @utility btn-primary {
-  @apply btn border border-navy bg-surface-2 tracking-wide text-[#ccc] uppercase hover:bg-navy hover:text-white;
+  @apply btn border border-brand/60 bg-gradient-to-br from-navy to-[#1f5f88] tracking-wide text-white uppercase shadow-[0_8px_24px_-10px_rgb(36_135_199/0.7)] hover:border-brand-strong/70 hover:shadow-[0_10px_30px_-8px_rgb(36_135_199/0.85)];
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.7s var(--ease-out);
+  }
+  &:hover::after {
+    transform: translateX(120%);
+  }
 }
 @utility btn-secondary {
-  @apply btn border border-border bg-surface text-muted hover:bg-surface-2 hover:text-text;
+  @apply btn border border-navy bg-[var(--glass)] text-text backdrop-blur hover:border-brand/70 hover:text-white;
+}
+@utility btn-ghost {
+  @apply btn text-muted hover:bg-white/5 hover:text-white;
 }
 @utility btn-danger {
   @apply btn border border-danger/40 text-danger hover:bg-danger/10;
 }
+
 @utility input {
-  @apply w-full rounded-md border border-border bg-[#222] px-3 py-2 text-sm text-text placeholder:text-muted/70 focus:border-brand focus:outline-2 focus:outline-brand/30;
+  @apply w-full rounded-lg border border-navy bg-black/30 px-3.5 py-2.5 text-sm text-text transition placeholder:text-muted/60 hover:border-brand/50 focus:border-brand focus:bg-black/40 focus:shadow-[0_0_0_4px_rgb(36_135_199/0.15)] focus:outline-none;
 }
 @utility label {
-  @apply mb-1 block text-sm font-medium;
+  @apply mb-1.5 block text-sm font-medium text-text/90;
 }
 @utility field-error {
   @apply mt-1 text-xs text-danger;
 }
+
+/* Sur-titre : trait + capitales espacées */
 @utility eyebrow {
-  @apply text-xs font-semibold tracking-widest text-accent uppercase;
+  @apply inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.25em] text-brand-strong uppercase before:h-px before:w-6 before:bg-brand before:content-[''];
+}
+/* Titres en petites capitales : la signature de l'ancien blog */
+@utility title-caps {
+  @apply font-bold tracking-tight text-white [font-variant:small-caps];
+}
+@utility text-gradient {
+  @apply bg-gradient-to-r from-brand via-brand-strong to-white bg-clip-text text-transparent;
 }
 @utility chip {
-  @apply inline-flex items-center rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand;
+  @apply inline-flex items-center gap-1 rounded-full border border-navy bg-surface-2/80 px-2.5 py-0.5 text-xs font-medium text-brand-strong;
+}
+@utility rule-gradient {
+  @apply h-px w-full bg-[image:var(--gradient-brand)] opacity-70;
+}
+/* Fond « pattern15 » des anciens blocs « well », version discrète */
+@utility bg-pattern {
+  background-image: linear-gradient(rgb(25 39 48 / 0.88), rgb(25 39 48 / 0.88)), url("/img/pattern15.png");
+}
+/* Grille fine façon plan technique */
+@utility bg-grid {
+  background-image:
+    linear-gradient(rgb(36 135 199 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(36 135 199 / 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
-/* Contenu Markdown (articles, descriptions) */
+/* =============================================================================
+   Contenu Markdown (articles, descriptions)
+   ============================================================================= */
 .prose-content {
   line-height: 1.75;
 }
@@ -92,16 +177,22 @@ body {
   font-size: 1.5rem;
   font-weight: 700;
   margin-top: 2em;
+  color: #fff;
+  font-variant: small-caps;
 }
 .prose-content h3 {
   font-size: 1.2rem;
   font-weight: 600;
   margin-top: 1.6em;
+  color: #fff;
 }
 .prose-content a {
   color: var(--brand);
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.prose-content a:hover {
+  color: var(--brand-strong);
 }
 .prose-content ul {
   list-style: disc;
@@ -127,7 +218,8 @@ body {
   border-radius: 4px;
 }
 .prose-content pre {
-  background: var(--surface-2);
+  background: rgb(0 0 0 / 0.35);
+  border: 1px solid var(--navy);
   padding: 1rem;
   border-radius: 8px;
   overflow-x: auto;
@@ -139,4 +231,283 @@ body {
 .prose-content img {
   border-radius: 8px;
   max-width: 100%;
+}
+
+/* =============================================================================
+   Animations
+   ============================================================================= */
+@property --angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --num {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes aurora {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  to { transform: translate3d(3vmax, -2vmax, 0) rotate(8deg); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(24px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes spin-angle {
+  to { --angle: 360deg; }
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+@keyframes float {
+  50% { transform: translateY(-10px); }
+}
+@keyframes count {
+  from { --num: 0; }
+}
+@keyframes words {
+  0%, 28% { transform: translateY(0); }
+  33%, 61% { transform: translateY(-25%); }
+  66%, 94% { transform: translateY(-50%); }
+  100% { transform: translateY(-75%); }
+}
+@keyframes ping-soft {
+  75%, 100% { transform: scale(2.2); opacity: 0; }
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+/* Entrée en cascade au chargement : style="--i: n" pour décaler */
+.animate-in {
+  animation: fade-up 0.9s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+.animate-pop {
+  animation: pop 0.6s var(--ease-out) both;
+}
+.animate-float {
+  animation: float 6s var(--ease-in-out) infinite;
+}
+
+/* Apparition au défilement (animations CSS liées au scroll, sans JavaScript).
+   Navigateurs sans support : le contenu reste simplement visible. */
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+  .reveal-stagger > * {
+    animation: fade-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+
+  /* En-tête : transparent en haut de page, verre dépoli dès qu'on défile */
+  .site-header {
+    animation: header-solid linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 140px;
+  }
+  /* Barre de progression de lecture */
+  .read-progress {
+    animation: progress linear both;
+    animation-timeline: scroll(root);
+  }
+  /* Bouton « retour en haut » : apparaît après un écran */
+  .to-top {
+    animation: to-top linear both;
+    animation-timeline: scroll(root);
+    animation-range: 60vh 90vh;
+  }
+}
+@keyframes header-solid {
+  from {
+    background-color: transparent;
+    border-color: transparent;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+@keyframes progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes to-top {
+  from { opacity: 0; transform: translateY(16px) scale(0.9); visibility: hidden; }
+  to { opacity: 1; transform: none; visibility: visible; }
+}
+
+@layer components {
+/* Anneau lumineux rotatif (portrait, éléments mis en avant) */
+.ring-glow {
+  position: relative;
+  isolation: isolate;
+}
+.ring-glow::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--angle), transparent 0 55%, #2487c7 70%, #9ccdec 80%, transparent 90%);
+  animation: spin-angle 6s linear infinite;
+}
+
+/* Halo qui suit le pointeur (components/motion/spotlight.tsx) */
+.spot {
+  position: relative;
+}
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(36 135 199 / 0.16), transparent 45%);
+}
+.spot:hover::after {
+  opacity: 1;
+}
+}
+
+/* Défilement infini (logos, citations) — pause au survol */
+.marquee {
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Compteur animé : <span class="counter" style="--to: 12"> */
+.counter {
+  --num: var(--to);
+  counter-reset: num var(--num);
+  animation: count 2.2s var(--ease-out) 0.4s both;
+}
+.counter::after {
+  content: counter(num);
+}
+
+/* Mots qui défilent dans le titre (4 entrées dont la 1re répétée en fin) */
+.words {
+  display: inline-flex;
+  height: 1.2em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.words > span {
+  display: flex;
+  flex-direction: column;
+  animation: words 7.5s var(--ease-in-out) infinite;
+}
+.words > span > span {
+  height: 1.2em;
+  line-height: 1.2em;
+}
+
+.caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--brand-strong);
+  animation: blink 1.1s steps(1) infinite;
+}
+
+/* =============================================================================
+   Transitions de page (React <ViewTransition> + View Transitions API)
+   ============================================================================= */
+::view-transition-old(.page-exit) {
+  animation: 180ms var(--ease-in-out) both vt-out;
+}
+::view-transition-new(.page-enter) {
+  animation: 420ms var(--ease-out) 120ms both vt-in;
+}
+@keyframes vt-out {
+  to { opacity: 0; transform: translateY(-8px); filter: blur(3px); }
+}
+@keyframes vt-in {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+}
+/* Vignette de projet → grande image */
+::view-transition-group(.morph) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: vt-blur;
+}
+@keyframes vt-blur {
+  30% { filter: blur(3px); }
+}
+/* Indicateur de lien actif qui glisse d'un lien à l'autre */
+::view-transition-group(.nav-indicator) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out);
+}
+/* L'en-tête reste immobile pendant les transitions */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+/* =============================================================================
+   Accessibilité : préférence « réduire les animations »
+   ============================================================================= */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal,
+  .reveal-stagger > *,
+  .animate-in,
+  .animate-float,
+  body::before {
+    animation: none !important;
+  }
+  .marquee-track {
+    animation: none !important;
+    flex-wrap: wrap;
+    width: auto;
+  }
+  .words > span {
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

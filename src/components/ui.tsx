@@ -3,18 +3,78 @@ import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { mediaUrl } from "@/lib/supabase/env";
-import { PLATFORMS } from "@/lib/site";
-import type { Post, Project } from "@/lib/types";
+import type { Post } from "@/lib/types";
+import { IconArrowUpRight } from "./icons";
 
-export function PageHeader({ eyebrow, title, children }: { eyebrow?: string; title: string; children?: React.ReactNode }) {
+export { ProjectCard, projectImageTransition, techList } from "./project-card";
+
+/** En-tête de page : grille technique, halo, titre en petites capitales. */
+export function PageHeader({
+  eyebrow,
+  title,
+  children,
+  aside,
+}: {
+  eyebrow?: string;
+  title: React.ReactNode;
+  children?: React.ReactNode;
+  aside?: React.ReactNode;
+}) {
   return (
-    <header className="border-b border-border bg-surface">
-      <div className="container-page py-14 sm:py-20">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-balance sm:text-5xl">{title}</h1>
-        {children && <div className="mt-4 max-w-2xl text-lg text-muted">{children}</div>}
+    <header className="bg-grid relative overflow-hidden border-b border-navy/70">
+      <div aria-hidden className="absolute -top-40 left-1/3 h-80 w-[40rem] rounded-full bg-brand/15 blur-3xl" />
+      <div className="container-page relative grid items-end gap-8 py-16 sm:py-24 lg:grid-cols-[1fr_auto]">
+        <div>
+          {eyebrow && (
+            <p className="eyebrow animate-in" style={{ "--i": 0 } as React.CSSProperties}>
+              {eyebrow}
+            </p>
+          )}
+          <h1 className="title-caps animate-in mt-4 text-4xl text-balance sm:text-6xl" style={{ "--i": 1 } as React.CSSProperties}>
+            {title}
+          </h1>
+          {children && (
+            <div className="animate-in mt-5 max-w-2xl text-lg text-muted" style={{ "--i": 2 } as React.CSSProperties}>
+              {children}
+            </div>
+          )}
+        </div>
+        {aside && (
+          <div className="animate-in" style={{ "--i": 3 } as React.CSSProperties}>
+            {aside}
+          </div>
+        )}
       </div>
+      <div className="rule-gradient" />
     </header>
+  );
+}
+
+/** Titre de section avec sur-titre et lien optionnel. */
+export function SectionHeading({
+  eyebrow,
+  title,
+  children,
+  action,
+}: {
+  eyebrow: string;
+  title: React.ReactNode;
+  children?: React.ReactNode;
+  action?: { href: string; label: string };
+}) {
+  return (
+    <div className="reveal flex flex-wrap items-end justify-between gap-6">
+      <div className="max-w-2xl">
+        <p className="eyebrow">{eyebrow}</p>
+        <h2 className="title-caps mt-3 text-3xl text-balance sm:text-4xl">{title}</h2>
+        {children && <p className="mt-3 text-muted">{children}</p>}
+      </div>
+      {action && (
+        <Link href={action.href} className="btn-secondary">
+          {action.label} <IconArrowUpRight className="size-4" />
+        </Link>
+      )}
+    </div>
   );
 }
 
@@ -43,69 +103,34 @@ export function formatDate(iso: string | null | undefined, opts: Intl.DateTimeFo
   return new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", ...opts }).format(new Date(iso));
 }
 
-export function ProjectCard({ project }: { project: Project }) {
-  const cover = mediaUrl(project.project_images?.[0]?.path);
-  return (
-    <article className="card group relative flex flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
-      <div className="relative aspect-[16/10] bg-surface-2">
-        {cover ? (
-          <Image
-            src={cover}
-            alt={project.project_images?.[0]?.alt ?? project.title}
-            fill
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-            className="object-cover object-top"
-          />
-        ) : (
-          <div className="grid h-full place-items-center text-4xl text-muted" aria-hidden>
-            {"</>"}
-          </div>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-3 p-5">
-        <div className="flex flex-wrap gap-2">
-          <span className="chip">{PLATFORMS[project.platform].short}</span>
-          <span className="chip bg-surface-2 text-muted">{project.kind === "freelance" ? "Freelance" : "Entreprise"}</span>
-        </div>
-        <h3 className="text-lg font-semibold">
-          <Link href={`/portfolio/${project.slug}`} className="after:absolute after:inset-0">
-            {project.title}
-          </Link>
-        </h3>
-        <p className="text-sm text-muted">
-          {[project.company, project.city, project.started_on?.slice(0, 4)].filter(Boolean).join(" · ")}
-        </p>
-        {project.languages && <p className="mt-auto text-xs text-muted">{project.languages}</p>}
-      </div>
-    </article>
-  );
-}
-
 export function PostCard({ post }: { post: Post }) {
   const cover = mediaUrl(post.cover_path);
   return (
-    <article className="card relative flex flex-col overflow-hidden transition hover:shadow-lg">
+    <article className="card card-hover spot group relative flex h-full flex-col overflow-hidden">
       {cover && (
-        <div className="relative aspect-[16/9] bg-surface-2">
-          <Image src={cover} alt="" fill sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover" />
+        <div className="relative aspect-[16/9] overflow-hidden bg-surface-2">
+          <Image src={cover} alt="" fill sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover transition duration-700 group-hover:scale-[1.06]" />
         </div>
       )}
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <p className="text-xs text-muted">
-          {post.post_categories?.name && <span className="font-medium text-accent">{post.post_categories.name} · </span>}
-          <time dateTime={post.published_at ?? undefined}>{formatDate(post.published_at)}</time>
+        <p className="font-mono text-[11px] tracking-wider text-muted uppercase">
+          {post.post_categories?.name && <span className="text-brand-strong">{post.post_categories.name} · </span>}
+          <time dateTime={post.published_at ?? undefined}>{formatDate(post.published_at, { dateStyle: "medium" })}</time>
         </p>
-        <h3 className="text-lg font-semibold">
-          <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0">
+        <h3 className="text-lg font-bold text-white [font-variant:small-caps]">
+          <Link href={`/blog/${post.slug}`} className="after:absolute after:inset-0 after:z-10">
             {post.title}
           </Link>
         </h3>
         {post.excerpt && <p className="line-clamp-3 text-sm text-muted">{post.excerpt}</p>}
+        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm text-brand transition group-hover:gap-2 group-hover:text-brand-strong">
+          Lire l&apos;article <IconArrowUpRight className="size-4" />
+        </span>
       </div>
     </article>
   );
 }
 
 export function EmptyState({ children }: { children: React.ReactNode }) {
-  return <p className="card p-8 text-center text-muted">{children}</p>;
+  return <p className="card p-10 text-center text-muted">{children}</p>;
 }

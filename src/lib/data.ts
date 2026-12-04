@@ -71,15 +71,22 @@ function sortImages(p: Project): Project {
 }
 
 // --------------------------------------------------------------------- Blog
-const POST_LIST_FIELDS = "id, slug, title, excerpt, cover_path, keywords, category_id, published_at, created_at, updated_at, post_categories(id, name, slug)";
+const POST_LIST_FIELDS = "id, slug, title, excerpt, content, cover_path, keywords, category_id, published_at, created_at, updated_at, post_categories(id, name, slug)";
+
+/** Temps de lecture estimé (≈ 200 mots / minute). */
+export function readingMinutes(text: string) {
+  return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 200));
+}
 
 export async function getPosts(categorySlug?: string): Promise<Post[]> {
   "use cache";
   cacheLife("days");
   cacheTag(TAGS.posts);
-  const posts = await run<Post[]>([], (db) =>
+  const rows = await run<Post[]>([], (db) =>
     db.from("posts").select(POST_LIST_FIELDS).order("published_at", { ascending: false }),
   );
+  // le contenu ne sert qu'au calcul du temps de lecture : on ne le renvoie pas
+  const posts = rows.map(({ content, ...p }) => ({ ...p, content: "", reading_minutes: readingMinutes(content ?? "") }));
   return categorySlug ? posts.filter((p) => p.post_categories?.slug === categorySlug) : posts;
 }
 

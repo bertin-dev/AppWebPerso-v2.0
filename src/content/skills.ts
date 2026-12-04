@@ -1,60 +1,109 @@
-// Repris de legacy/Pages/Competences.php — à modifier librement.
-export type Skill = { name: string; icon?: string; note?: string };
+// Compétences d'après le CV (déc. 2026) — à modifier librement.
+// `si` : identifiant simple-icons (logo SVG généré dans tech-icons.ts par `npm run icons`).
+// `icon` : image locale, utilisée quand la marque n'existe pas dans simple-icons.
+export type Skill = { name: string; si?: string; icon?: string; note?: string };
 export type SkillGroup = { title: string; skills: Skill[] };
 
 const icon = (file: string) => `/img/competences/${file}`;
 
 export const skillGroups: SkillGroup[] = [
   {
-    title: "Web",
+    title: "Langages",
     skills: [
-      { name: "HTML / CSS", icon: icon("html5.png") },
-      { name: "PHP", icon: icon("php.png") },
-      { name: "JavaScript", icon: icon("js.png") },
+      { name: "C#", icon: icon("csharp.png") },
+      { name: "TypeScript", si: "typescript" },
+      { name: "JavaScript", si: "javascript" },
+      { name: "PHP", si: "php" },
+      { name: "Dart", si: "dart" },
+      { name: "Kotlin / Java", si: "kotlin" },
       { name: "SQL", icon: icon("sql.png") },
-      { name: "Ajax", icon: icon("Ajax develoment side image.png") },
+      { name: "HTML / CSS", si: "html5" },
     ],
   },
   {
-    title: "Frameworks",
+    title: "Backend",
     skills: [
-      { name: "jQuery", icon: icon("jQuery.png") },
-      { name: "Bootstrap", icon: icon("bootstrap.png") },
-      { name: "Laravel", icon: icon("laravel.png") },
-      { name: "Xamarin", icon: icon("xamarin.png") },
+      { name: "ASP.NET Core", si: "dotnet" },
+      { name: "EF Core", si: "dotnet", note: "ORM .NET" },
+      { name: "Laravel", si: "laravel" },
+      { name: "Node.js", si: "nodedotjs" },
+      { name: "Express", si: "express" },
+      { name: "Django", si: "django" },
+      { name: "FastAPI", si: "fastapi" },
+      { name: "Odoo", si: "odoo", note: "ERP" },
     ],
   },
-  { title: "CMS", skills: [{ name: "WordPress", icon: icon("wordpress.png") }] },
+  {
+    title: "Frontend & mobile",
+    skills: [
+      { name: "React", si: "react" },
+      { name: "React Native", si: "react" },
+      { name: "Expo", si: "expo" },
+      { name: "Flutter", si: "flutter" },
+      { name: "Android natif", si: "android" },
+      { name: "Tailwind CSS", si: "tailwindcss" },
+    ],
+  },
   {
     title: "Bases de données",
     skills: [
-      { name: "MS Access", icon: icon("ms access.png") },
-      { name: "MySQL", icon: icon("mysql.png") },
+      { name: "PostgreSQL", si: "postgresql" },
+      { name: "MySQL", si: "mysql" },
       { name: "SQL Server", icon: icon("sql server.png") },
+      { name: "Supabase", si: "supabase" },
     ],
   },
   {
-    title: "Exécutable & mobile",
+    title: "Cloud & DevOps",
     skills: [
-      { name: "C", icon: icon("c.png") },
-      { name: "C#", icon: icon("csharp.png") },
-      { name: "Android", icon: icon("android.png") },
+      { name: "Azure", note: "App Service, DevOps" },
+      { name: "AWS", note: "S3" },
+      { name: "Google Cloud", si: "googlecloud" },
+      { name: "Docker", si: "docker" },
+      { name: "CI / CD", si: "githubactions", note: "Azure DevOps, GitHub" },
+      { name: "Vercel", si: "vercel" },
     ],
   },
-  { title: "Système", skills: [{ name: "Windows", icon: icon("windows.png") }] },
+  {
+    title: "Intelligence artificielle",
+    skills: [
+      { name: "Claude Code", si: "claude" },
+      { name: "Gemini", si: "googlegemini" },
+      { name: "NotebookLM", si: "notebooklm" },
+      { name: "ChatGPT" },
+      { name: "DeepSeek", si: "deepseek" },
+      { name: "Cursor", si: "cursor" },
+    ],
+  },
 ];
 
+/** Méthodes et conception (affichées en badges). */
+export const methods = ["Agile Scrum", "UML", "Merise", "SOLID", "Clean Architecture", "MVC / MVVM", "Tests unitaires", "API REST"];
+
 export const tools: Skill[] = [
-  { name: "IntelliJ IDEA", icon: icon("intellij.png"), note: "IDE web" },
-  { name: "PhpStorm", icon: icon("phpstorm.png"), note: "IDE web" },
-  { name: "Visual Studio Code", icon: icon("ms_vs_code.png"), note: "IDE web" },
-  { name: "Visual Studio", icon: icon("ms_vs_studio.png"), note: "IDE web, mobile, desktop" },
-  { name: "Eclipse", icon: icon("eclipse_lumia.png"), note: "IDE web, desktop" },
-  { name: "Android Studio", icon: icon("android_studio.png"), note: "IDE mobile" },
-  { name: "Syncfusion", icon: icon("syncfusion_Logo.png"), note: "Composants Xamarin" },
-  { name: "Telerik Reporting", icon: icon("telerik.png"), note: "Rapports .NET" },
-  { name: "DevExpress", icon: icon("devexpress.png"), note: "Composants .NET" },
-  { name: "Git", icon: icon("git.png"), note: "Versioning" },
-  { name: "Composer", icon: icon("composer.png"), note: "Dépendances PHP" },
-  { name: "Postman", icon: icon("postman.png"), note: "Tests d'API" },
+  { name: "Git", si: "git", note: "Versioning" },
+  { name: "GitHub", si: "github", note: "Code & CI" },
+  { name: "GitLab", si: "gitlab", note: "Code & CI" },
+  { name: "Bitbucket", si: "bitbucket", note: "Code" },
+  { name: "Jira", si: "jira", note: "Gestion de projet" },
+  { name: "Trello", si: "trello", note: "Gestion de projet" },
+  { name: "Notion", si: "notion", note: "Documentation" },
+  { name: "Enterprise Architect", note: "Modélisation UML" },
+  { name: "Visio", note: "Diagrammes" },
+  { name: "MySQL Workbench", si: "mysql", note: "Modélisation BDD" },
+  { name: "Postman", si: "postman", note: "Tests d'API" },
+  { name: "Insomnia", si: "insomnia", note: "Tests d'API" },
+  { name: "Swagger", si: "swagger", note: "Documentation d'API" },
+  { name: "Figma", si: "figma", note: "Maquettes UI" },
+  { name: "Jest", si: "jest", note: "Tests JS / TS" },
+  { name: "MSTest", note: "Tests .NET" },
+  { name: "Visual Studio", icon: icon("ms_vs_studio.png"), note: "IDE .NET" },
+  { name: "VS Code", icon: icon("ms_vs_code.png"), note: "Éditeur" },
+  { name: "Android Studio", si: "androidstudio", note: "IDE mobile" },
+  { name: "PhpStorm", si: "phpstorm", note: "IDE PHP" },
+  { name: "IntelliJ IDEA", si: "intellijidea", note: "IDE" },
+  { name: "Telerik", icon: icon("telerik.png"), note: "Composants .NET" },
 ];
+
+/** Outils de collaboration (affichés en badges). */
+export const collaboration = ["Slack", "Mattermost", "Google Meet", "Microsoft Teams", "Zoom", "Alfresco"];

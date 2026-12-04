@@ -52,6 +52,8 @@ export type Post = {
   created_at: string;
   updated_at: string;
   post_categories?: PostCategory | null;
+  /** Calculé par getPosts / getPost. */
+  reading_minutes?: number;
 };
 
 export type CommentStatus = "pending" | "approved" | "rejected" | "spam";

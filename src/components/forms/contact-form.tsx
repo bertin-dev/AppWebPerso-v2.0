@@ -3,12 +3,13 @@
 import { useActionState } from "react";
 import { sendContact } from "@/app/actions";
 import { initialFormState } from "@/lib/form-state";
-import { BotTrap, Field, FormMessage } from "../form-bits";
+import { IconArrowRight } from "../icons";
+import { BotTrap, Field, FormMessage, SuccessPanel } from "../form-bits";
 
 export function ContactForm() {
   const [state, action, pending] = useActionState(sendContact, initialFormState);
   const e = state.errors ?? {};
-  if (state.ok) return <FormMessage state={state} />;
+  if (state.ok) return <SuccessPanel title="Message envoyé !" message={state.message} />;
   return (
     <form action={action} className="relative grid gap-4" noValidate>
       <BotTrap />
@@ -24,12 +25,12 @@ export function ContactForm() {
         <input id="subject" name="subject" className="input" />
       </Field>
       <Field label="Message" name="message" error={e.message} required hint="Pour un devis précis, détaillez au maximum le fonctionnement de votre projet.">
-        <textarea id="message" name="message" rows={6} className="input" required aria-invalid={!!e.message} />
+        <textarea id="message" name="message" rows={7} className="input" required aria-invalid={!!e.message} />
       </Field>
       <FormMessage state={state} />
       <div>
-        <button className="btn-primary" disabled={pending}>
-          {pending ? "Envoi…" : "Envoyer le message"}
+        <button className="btn-primary px-6 py-3" disabled={pending}>
+          {pending ? "Envoi…" : "Envoyer le message"} <IconArrowRight className="size-4" />
         </button>
       </div>
     </form>
