@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getComments, getPost, getPosts } from "@/lib/data";
+import { site } from "@/lib/site";
 import { mediaUrl } from "@/lib/supabase/env";
+import { ArticleRow } from "@/components/blog/article-row";
+import { BlogSidebar } from "@/components/blog/sidebar";
+import { BlogLayout, getBlogData, toBlogItem } from "@/components/blog-index";
 import { Comments } from "@/components/comments";
-import { formatDate, Markdown } from "@/components/ui";
+import { Markdown } from "@/components/ui";
 
 export async function generateStaticParams() {
   const posts = await getPosts();
@@ -24,47 +26,48 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
   };
 }
 
+function ShareBar({ url, title }: { url: string; title: string }) {
+  const u = encodeURIComponent(url);
+  const links = [
+    ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+    ["Twitter", `https://twitter.com/intent/tweet?url=${u}&text=${encodeURIComponent(title)}`],
+    ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+  ];
+  return (
+    <aside className="mt-12 flex flex-wrap items-center justify-between gap-3 bg-black/20 px-4 py-2.5 text-sm">
+      <span>
+        Par <cite className="not-italic">bertin.dev <span className="text-muted">(Bertin Mounok)</span></cite>
+      </span>
+      <span className="flex gap-4">
+        {links.map(([label, href]) => (
+          <a key={label} href={href} target="_blank" rel="noopener noreferrer" title={`Partager sur ${label}`} className="text-muted hover:text-brand-strong">
+            {label}
+          </a>
+        ))}
+      </span>
+    </aside>
+  );
+}
+
 export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
   const post = await getPost((await params).slug);
   if (!post) notFound();
-  const comments = await getComments(post.id);
-  const cover = mediaUrl(post.cover_path);
+  const [comments, { items, categories }] = await Promise.all([getComments(post.id), getBlogData()]);
+  const item = toBlogItem(post, { [post.id]: comments.length });
 
   return (
-    <article className="container-page max-w-3xl py-12">
-      <Link href="/blog" className="text-sm text-muted hover:text-text">
-        ← Blog
-      </Link>
-      <header className="mt-6">
-        <p className="text-sm text-muted">
-          {post.post_categories && (
-            <Link href={`/blog/categorie/${post.post_categories.slug}`} className="font-medium text-accent hover:underline">
-              {post.post_categories.name}
-            </Link>
-          )}
-          {post.post_categories && " · "}
-          <time dateTime={post.published_at ?? undefined}>{formatDate(post.published_at)}</time>
-        </p>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-balance sm:text-5xl">{post.title}</h1>
-      </header>
-      {cover && (
-        <div className="relative mt-8 aspect-[16/9] overflow-hidden rounded-xl bg-surface-2">
-          <Image src={cover} alt="" fill priority sizes="(min-width: 768px) 768px, 100vw" className="object-cover" />
-        </div>
-      )}
-      <div className="mt-10">
-        <Markdown>{post.content}</Markdown>
-      </div>
-      {post.keywords.length > 0 && (
-        <ul className="mt-10 flex flex-wrap gap-2" aria-label="Mots-clés">
-          {post.keywords.map((k) => (
-            <li key={k} className="chip">
-              #{k}
-            </li>
-          ))}
-        </ul>
-      )}
-      <Comments postId={post.id} comments={comments} />
-    </article>
+    <BlogLayout sidebar={<BlogSidebar posts={items} categories={categories} currentCategory={item.category?.slug} />}>
+      <ArticleRow
+        post={item}
+        headingLevel={1}
+        body={
+          <div className="mt-4 px-4 text-justify text-[#bbb]">
+            <Markdown>{post.content}</Markdown>
+          </div>
+        }
+        footer={<ShareBar url={`${site.url}/blog/${post.slug}`} title={post.title} />}
+        aside={<Comments postId={post.id} comments={comments} />}
+      />
+    </BlogLayout>
   );
 }

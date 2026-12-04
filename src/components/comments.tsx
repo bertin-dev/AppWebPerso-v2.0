@@ -13,8 +13,8 @@ export function Comments({ postId, comments }: { postId: number; comments: Publi
   const replies = (id: number) => comments.filter((c) => c.parent_id === id);
 
   return (
-    <section aria-labelledby="comments-title" className="mt-16 border-t border-border pt-10">
-      <h2 id="comments-title" className="text-2xl font-bold">
+    <section id="commentaires" aria-labelledby="comments-title" className="mt-8 scroll-mt-20 border-t border-navy pt-6">
+      <h2 id="comments-title" className="text-2xl text-white [font-variant:small-caps]">
         Commentaires <span className="text-muted">({comments.length})</span>
       </h2>
       {roots.length === 0 && <p className="mt-4 text-muted">Soyez le premier à réagir.</p>}

@@ -99,6 +99,17 @@ export async function getPostCategories(): Promise<PostCategory[]> {
   return run<PostCategory[]>([], (db) => db.from("post_categories").select("id, name, slug").order("name"));
 }
 
+/** Nombre de commentaires publiés par article (id → total). */
+export async function getCommentCounts(): Promise<Record<number, number>> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag(TAGS.comments);
+  const rows = await run<{ post_id: number }[]>([], (db) => db.from("public_comments").select("post_id"));
+  const counts: Record<number, number> = {};
+  for (const r of rows) counts[r.post_id] = (counts[r.post_id] ?? 0) + 1;
+  return counts;
+}
+
 export async function getComments(postId: number): Promise<PublicComment[]> {
   "use cache";
   cacheLife("hours");

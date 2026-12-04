@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -11,12 +12,10 @@ export function SiteHeader() {
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg/85 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-border bg-surface-2/95 backdrop-blur">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight" onClick={() => setOpen(false)}>
-          <span className="grid size-8 place-items-center rounded-lg bg-brand font-mono text-sm text-white dark:text-bg">
-            bd
-          </span>
+          <Image src="/img/bertin-mounok.png" alt="" width={40} height={45} priority className="h-11 w-auto rounded-md" />
           <span>
             Bertin <span className="text-brand">Mounok</span>
           </span>
