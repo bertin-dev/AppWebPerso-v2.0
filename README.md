@@ -41,6 +41,7 @@ Copier `.env.example` en `.env.local` et renseigner les valeurs (*Project Settin
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accès public Supabase |
 | `SUPABASE_SERVICE_ROLE_KEY` | Côté serveur uniquement (formulaires publics, script d'images). Ne jamais l'exposer. |
 | `RATE_LIMIT_SALT` | Chaîne aléatoire pour hacher les IP (anti-spam) |
+| `CRON_SECRET` | Chaîne aléatoire protégeant `/api/keepalive` (voir ci-dessous) |
 | `RESEND_API_KEY`, `MAIL_FROM`, `CONTACT_TO_EMAIL` | Facultatif : notification e-mail des messages/devis via [Resend](https://resend.com) |
 
 ### 3. Images
@@ -83,6 +84,13 @@ Sans variables Supabase, le site démarre quand même (listes vides).
 3. Activer *Analytics* dans l'onglet du projet.
 4. Brancher le domaine. Les anciennes URL (`/Public/index.php?id_page=…`) sont redirigées automatiquement (`next.config.ts`).
 5. Dans Supabase → *Authentication → URL Configuration*, mettre l'URL du site en *Site URL*.
+
+### Garder le projet Supabase gratuit actif
+
+Un projet Supabase gratuit est mis en pause après 7 jours sans activité. `vercel.json` déclare un Cron Job Vercel qui appelle `/api/keepalive` deux fois par semaine (lundi et jeudi à 6 h UTC, soit au plus 4 jours sans requête) ; cette route exécute une petite requête sur la base.
+
+- Définir `CRON_SECRET` dans les variables Vercel (Vercel l'envoie automatiquement au cron).
+- Vérifier dans Vercel → *Settings → Cron Jobs* (bouton *Run* pour tester) ; les crons ne tournent qu'en production.
 
 ## Sécurité
 
