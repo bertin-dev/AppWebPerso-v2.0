@@ -3,8 +3,8 @@ import { pageMetadata } from "@/lib/seo";
 import { getProjects } from "@/lib/data";
 import { PortfolioExplorer } from "@/components/portfolio-explorer";
 import { EmptyState, PageHeader, SectionHeading } from "@/components/ui";
-import { experiences, missions } from "@/content/profile";
-import { IconMapPin } from "@/components/icons";
+import { getCv } from "@/lib/cv";
+import { MissionCard } from "@/components/mission-card";
 import { Spotlight } from "@/components/motion/spotlight";
 
 export const metadata: Metadata = pageMetadata("/portfolio", {
@@ -14,7 +14,7 @@ export const metadata: Metadata = pageMetadata("/portfolio", {
 });
 
 export default async function PortfolioPage() {
-  const projects = await getProjects();
+  const [projects, { experiences, missions }] = await Promise.all([getProjects(), getCv()]);
   const companies = new Set(projects.map((p) => p.company).filter(Boolean)).size;
 
   return (
@@ -48,30 +48,11 @@ export default async function PortfolioPage() {
       </PageHeader>
       <section className="container-page pt-14" aria-label="Missions récentes">
         <SectionHeading eyebrow="Récemment" title="Missions freelance & remote">
-          Une sélection de projets menés ces dernières années pour des clients au Cameroun, au Royaume-Uni, en France et au Sénégal.
+          Projets menés pour des clients au Cameroun, au Royaume-Uni, en France et au Sénégal : rôle, réalisations et technologies.
         </SectionHeading>
         <Spotlight className="reveal-stagger mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {missions.map((m, i) => (
-            <article key={m.name} className="card card-hover spot flex flex-col p-6" style={{ "--i": i } as React.CSSProperties}>
-              <div className="flex items-start justify-between gap-3">
-                <h3 className="title-caps text-xl">
-                  {m.name}
-                </h3>
-                <span className="shrink-0 font-mono text-[11px] text-muted">{m.period}</span>
-              </div>
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted">
-                <IconMapPin className="size-3.5 text-brand" /> {m.location} · {m.platforms.join(" / ")}
-              </p>
-              {m.badge && <p className="mt-3 w-fit rounded-full border border-[#ff7900]/40 bg-[#ff7900]/10 px-2.5 py-0.5 text-xs text-[#ffb067]">🏆 {m.badge}</p>}
-              <p className="mt-3 flex-1 text-sm text-text/80">{m.text}</p>
-              <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Technologies">
-                {m.stack.map((t) => (
-                  <li key={t} className="rounded-md border border-navy bg-black/25 px-2 py-0.5 font-mono text-[11px] text-brand-strong">
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </article>
+            <MissionCard key={m.name} m={m} className="card card-hover spot p-6" style={{ "--i": i } as React.CSSProperties} />
           ))}
         </Spotlight>
       </section>

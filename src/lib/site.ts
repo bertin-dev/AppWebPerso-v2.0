@@ -23,6 +23,10 @@ export const site = {
   email: "bertin.dev@outlook.fr",
   phone: "+237 694 04 89 25",
   phoneHref: "tel:+237694048925",
+  /** Lien WhatsApp (wa.me) avec un message prérempli. */
+  whatsapp: `https://wa.me/237694048925?text=${encodeURIComponent("Bonjour Bertin, je vous contacte depuis votre site à propos d'un projet.")}`,
+  /** Lien de prise de rendez-vous (Cal.com, Calendly…) : NEXT_PUBLIC_BOOKING_URL, facultatif. */
+  bookingUrl: process.env.NEXT_PUBLIC_BOOKING_URL || null,
   location: "Yaoundé, Cameroun",
   socials: [
     { label: "LinkedIn", href: "https://www.linkedin.com/in/bertin-mounok", icon: "/img/socials/LinkedIn-Bertin-Mounok.svg" },

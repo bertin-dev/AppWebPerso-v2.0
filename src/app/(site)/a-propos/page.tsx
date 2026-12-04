@@ -5,12 +5,13 @@ import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 import galleries from "@/content/about-galleries.json";
-import { education, experiences, profile } from "@/content/profile";
+import { getCv } from "@/lib/cv";
 import { getMedia } from "@/lib/data";
 import { site } from "@/lib/site";
 import { mediaUrl } from "@/lib/supabase/env";
-import { IconArrowRight, IconBriefcase, IconMapPin } from "@/components/icons";
+import { IconArrowRight, IconBriefcase, IconFile, IconMapPin } from "@/components/icons";
 import { Lightbox } from "@/components/lightbox";
+import { MissionCard } from "@/components/mission-card";
 import { Markdown, SectionHeading } from "@/components/ui";
 
 export const metadata: Metadata = pageMetadata("/a-propos", {
@@ -22,7 +23,7 @@ export const metadata: Metadata = pageMetadata("/a-propos", {
 
 export default async function AboutPage() {
   const story = readFileSync(path.join(process.cwd(), "src/content/about.md"), "utf8");
-  const media = await getMedia("about");
+  const [media, { profile, experiences, education }] = await Promise.all([getMedia("about"), getCv()]);
   const cover = media.find((m) => m.placement === "hero");
   const portrait = media.find((m) => m.placement === "top");
 
@@ -52,9 +53,16 @@ export default async function AboutPage() {
                 <IconMapPin className="size-4 text-brand" /> {site.location}
               </span>
             </p>
-            <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs text-success">
-              <span className="size-2 rounded-full bg-success" aria-hidden /> À l&apos;écoute d&apos;opportunités
-            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {profile.available && (
+                <p className="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs text-success">
+                  <span className="size-2 rounded-full bg-success" aria-hidden /> À l&apos;écoute d&apos;opportunités
+                </p>
+              )}
+              <a href="/cv.pdf" target="_blank" className="btn-primary">
+                <IconFile className="size-4" /> Télécharger mon CV (PDF)
+              </a>
+            </div>
           </div>
         </div>
       </header>
@@ -75,9 +83,11 @@ export default async function AboutPage() {
                 {l.name} · {l.level}
               </span>
             ))}
-            <span className="chip border-[#ff7900]/40 text-[#ffb067]">
-              🏆 {profile.award.label} {profile.award.year}
-            </span>
+            {profile.award && (
+              <span className="chip border-[#ff7900]/40 text-[#ffb067]">
+                🏆 {profile.award.label} {profile.award.year}
+              </span>
+            )}
           </p>
         </section>
 
@@ -122,13 +132,11 @@ export default async function AboutPage() {
               <div className="min-w-0">
                 {e.summary && <p className="text-text/85">{e.summary}</p>}
                 {e.stack && <StackList items={e.stack} />}
-                {e.missions && (
-                  <ul className="grid gap-4 sm:grid-cols-2">
+                {e.missions && e.missions.length > 0 && (
+                  <ul className={`grid gap-4 ${e.missions.length > 1 ? "sm:grid-cols-2" : ""} ${e.summary ? "mt-4" : ""}`}>
                     {e.missions.map((m) => (
-                      <li key={m.name} className="rounded-xl border border-navy/70 bg-black/20 p-4">
-                        <p className="font-bold text-white [font-variant:small-caps]">{m.name}</p>
-                        <p className="mt-1.5 text-sm text-muted">{m.text}</p>
-                        <StackList items={[...m.stack, ...(m.platforms ?? [])]} />
+                      <li key={m.name} className="flex">
+                        <MissionCard m={m} compact className="w-full rounded-xl border border-navy/70 bg-black/20 p-4" />
                       </li>
                     ))}
                   </ul>

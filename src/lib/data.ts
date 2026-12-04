@@ -10,6 +10,7 @@ import type {
   PostCategory,
   Project,
   PublicComment,
+  Testimonial,
   QuoteModule,
   QuoteModuleCategory,
   Service,
@@ -24,6 +25,8 @@ export const TAGS = {
   comments: "comments",
   home: "home",
   services: "services",
+  cv: "cv",
+  testimonials: "testimonials",
 } as const;
 
 /** Exécute une requête Supabase ; renvoie `fallback` si Supabase n'est pas configuré ou en erreur. */
@@ -201,4 +204,15 @@ export async function getSolutions(): Promise<{ category: SolutionCategory; solu
     category,
     solutions: solutions.filter((s) => s.category_id === category.id),
   }));
+}
+
+// --------------------------------------------------------------- Témoignages
+/** Témoignages publiés (colonnes explicites : l'e-mail n'est pas lisible publiquement). */
+export async function getTestimonials(): Promise<Testimonial[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.testimonials);
+  return run<Testimonial[]>([], (db) =>
+    db.from("testimonials").select("id, author, role, company, project, content, rating, created_at").order("sort_order").order("created_at", { ascending: false }),
+  );
 }

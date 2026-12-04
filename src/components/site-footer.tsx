@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 import Image from "next/image";
 import Link from "next/link";
-import { profile } from "@/content/profile";
+import { getCv } from "@/lib/cv";
 import { PLATFORMS, site } from "@/lib/site";
 import { NewsletterForm } from "./forms/newsletter-form";
 import { IconArrowRight, IconArrowUp, IconMail, IconMapPin, IconPhoneCall } from "./icons";
@@ -28,7 +28,7 @@ function Column({ title, children }: { title: string; children: React.ReactNode 
 }
 
 export async function SiteFooter() {
-  const year = await currentYear();
+  const [year, { profile }] = await Promise.all([currentYear(), getCv()]);
 
   return (
     <footer className="relative mt-32">
@@ -76,12 +76,16 @@ export async function SiteFooter() {
               déploiement cloud, pour des clients en Afrique, en Europe et aux États-Unis.
             </p>
             <ul className="mt-4 flex flex-wrap gap-2 text-xs">
-              <li className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2.5 py-1 text-success">
-                <span aria-hidden className="size-1.5 rounded-full bg-success" /> Disponible en freelance / remote
-              </li>
-              <li className="rounded-full border border-[#ff7900]/40 bg-[#ff7900]/10 px-2.5 py-1 text-[#ffb067]">
-                🏆 Orange Fab {profile.award.year}
-              </li>
+              {profile.available && (
+                <li className="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/10 px-2.5 py-1 text-success">
+                  <span aria-hidden className="size-1.5 rounded-full bg-success" /> Disponible en freelance / remote
+                </li>
+              )}
+              {profile.award && (
+                <li className="rounded-full border border-[#ff7900]/40 bg-[#ff7900]/10 px-2.5 py-1 text-[#ffb067]">
+                  🏆 {profile.award.label.replace(/^Lauréat du /, "")} {profile.award.year}
+                </li>
+              )}
             </ul>
             <ul className="mt-5 flex gap-2" aria-label="Réseaux sociaux">
               {site.socials.map((s) => (
@@ -126,6 +130,11 @@ export async function SiteFooter() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link className={linkCls} href="/temoignage">
+                  Témoignages clients
+                </Link>
+              </li>
               <li>
                 <Link className={linkCls} href="/services#faq">
                   Questions fréquentes
@@ -178,9 +187,19 @@ export async function SiteFooter() {
             </p>
             <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <li>
+                <Link href="/admin/login" rel="nofollow" className="transition hover:text-white">
+                  Administration
+                </Link>
+              </li>
+              <li>
                 <Link href="/mentions-legales" className="transition hover:text-white">
                   Mentions légales &amp; confidentialité
                 </Link>
+              </li>
+              <li>
+                <a href="/cv.pdf" target="_blank" className="transition hover:text-white">
+                  CV (PDF)
+                </a>
               </li>
               <li>
                 <a href="/sitemap.xml" className="transition hover:text-white">

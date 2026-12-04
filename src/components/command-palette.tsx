@@ -34,7 +34,7 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const go = (item: PaletteItem | undefined) => {
     if (!item) return;
     close();
-    if (item.href.startsWith("http") || item.href.startsWith("mailto:")) window.open(item.href, "_blank", "noopener");
+    if (item.href.startsWith("http") || item.href.startsWith("mailto:") || item.href.endsWith(".pdf")) window.open(item.href, "_blank", "noopener");
     else router.push(item.href);
   };
 

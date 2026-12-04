@@ -9,6 +9,7 @@ import { Comments } from "@/components/comments";
 import { Markdown } from "@/components/ui";
 import { CopyButton } from "@/components/copy-button";
 import { JsonLd } from "@/components/json-ld";
+import { ViewBeacon } from "@/components/view-beacon";
 import Link from "next/link";
 import Image from "next/image";
 import type { BlogItem } from "@/components/blog/article-row";
@@ -134,6 +135,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
         </nav>
       )}
 
+      <ViewBeacon slug={post.slug} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

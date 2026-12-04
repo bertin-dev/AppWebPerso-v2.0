@@ -3,9 +3,9 @@ import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getQuoteCatalog, getServices } from "@/lib/data";
-import { isPlatform, PLATFORMS, type Platform } from "@/lib/site";
+import { isPlatform, PLATFORMS, site, type Platform } from "@/lib/site";
 import { QuoteForm } from "@/components/forms/quote-form";
-import { IconCheck, PLATFORM_ICONS } from "@/components/icons";
+import { IconCalendar, IconCheck, IconWhatsApp, PLATFORM_ICONS } from "@/components/icons";
 import { PageHeader } from "@/components/ui";
 
 export function generateStaticParams() {
@@ -61,6 +61,17 @@ export default async function ServicePage({ params }: PageProps<"/services/[plat
               </li>
             ))}
           </ul>
+          <div className="card grid gap-2 p-5 text-sm">
+            <p className="font-mono text-[10px] tracking-widest text-muted uppercase">Plutôt en direct ?</p>
+            {site.bookingUrl && (
+              <a href={site.bookingUrl} target="_blank" rel="noopener noreferrer" className="btn-primary w-full">
+                <IconCalendar className="size-4" /> Prendre rendez-vous
+              </a>
+            )}
+            <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="btn-secondary w-full">
+              <IconWhatsApp className="size-4 text-[#25d366]" /> WhatsApp
+            </a>
+          </div>
         </aside>
         <div className="min-w-0">
           <QuoteForm key={platform} platform={platform} catalog={catalog} />

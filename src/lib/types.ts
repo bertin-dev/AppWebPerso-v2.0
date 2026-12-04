@@ -32,6 +32,12 @@ export type Project = {
   source_url: string | null;
   published: boolean;
   sort_order: number;
+  // Étude de cas et référencement (migration 20261205000000_features.sql)
+  challenge?: string | null;
+  solution?: string | null;
+  results?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
   created_at: string;
   project_images?: ProjectImage[];
 };
@@ -107,3 +113,14 @@ export type SolutionCategory = { id: number; name: string; description: string |
 export type Solution = { id: number; category_id: number; title: string; summary: string | null; sort_order: number };
 
 export type InboxStatus = "new" | "read" | "answered" | "archived" | "spam";
+
+export type Testimonial = {
+  id: number;
+  author: string;
+  role: string | null;
+  company: string | null;
+  project: string | null;
+  content: string;
+  rating: number;
+  created_at: string;
+};

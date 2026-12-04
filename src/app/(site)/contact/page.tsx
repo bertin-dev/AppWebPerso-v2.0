@@ -5,7 +5,7 @@ import Link from "next/link";
 import { site } from "@/lib/site";
 import { CopyButton } from "@/components/copy-button";
 import { ContactForm } from "@/components/forms/contact-form";
-import { IconArrowRight, IconMail, IconMapPin, IconPhoneCall } from "@/components/icons";
+import { IconArrowRight, IconCalendar, IconMail, IconMapPin, IconPhoneCall, IconWhatsApp } from "@/components/icons";
 import { PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = pageMetadata("/contact", {
@@ -16,7 +16,8 @@ export const metadata: Metadata = pageMetadata("/contact", {
 export default function ContactPage() {
   const channels = [
     { icon: IconMail, label: "E-mail", value: site.email, href: `mailto:${site.email}`, copy: site.email },
-    { icon: IconPhoneCall, label: "Téléphone / WhatsApp", value: site.phone, href: site.phoneHref, copy: site.phone },
+    { icon: IconPhoneCall, label: "Téléphone", value: site.phone, href: site.phoneHref, copy: site.phone },
+    { icon: IconWhatsApp, label: "WhatsApp", value: "Discuter sur WhatsApp", href: site.whatsapp, external: true },
     { icon: IconMapPin, label: "Localisation", value: site.location },
   ];
 
@@ -47,6 +48,18 @@ export default function ContactPage() {
         </div>
 
         <aside className="reveal-stagger grid h-fit gap-5">
+          {site.bookingUrl && (
+            <a href={site.bookingUrl} target="_blank" rel="noopener noreferrer" className="card card-hover group flex items-center gap-4 border-brand/50 p-5">
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-[image:var(--gradient-brand)] text-white">
+                <IconCalendar className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold text-white [font-variant:small-caps]">Prendre rendez-vous</span>
+                <span className="block text-xs text-muted">Un appel visio de 30 min pour parler de votre projet</span>
+              </span>
+              <IconArrowRight className="size-4 text-brand transition group-hover:translate-x-1" />
+            </a>
+          )}
           <ul className="card divide-y divide-navy/60">
             {channels.map((c, i) => (
               <li key={c.label} className="flex items-center gap-4 p-5" style={{ "--i": i } as React.CSSProperties}>
@@ -56,7 +69,11 @@ export default function ContactPage() {
                 <span className="min-w-0 flex-1">
                   <span className="block font-mono text-[10px] tracking-widest text-muted uppercase">{c.label}</span>
                   {c.href ? (
-                    <a href={c.href} className="block truncate text-white transition hover:text-brand-strong">
+                    <a
+                      href={c.href}
+                      {...("external" in c && { target: "_blank", rel: "noopener noreferrer" })}
+                      className="block truncate text-white transition hover:text-brand-strong"
+                    >
                       {c.value}
                     </a>
                   ) : (

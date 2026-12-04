@@ -3,10 +3,10 @@ import { cacheLife } from "next/cache";
 import { JsonLd } from "@/components/json-ld";
 import Image from "next/image";
 import Link from "next/link";
-import { skillGroups, tools } from "@/content/skills";
-import { clientCountries, education, experiences, profile } from "@/content/profile";
+import { getCv, type Profile } from "@/lib/cv";
 import { hasLogo, TechLogo } from "@/components/tech-logo";
-import { getAgenda, getMedia, getOngoingProjects, getPosts, getProjects } from "@/lib/data";
+import { getAgenda, getMedia, getOngoingProjects, getPosts, getProjects, getTestimonials } from "@/lib/data";
+import { TestimonialCard } from "@/components/testimonial-card";
 import { PLATFORMS, site, type Platform } from "@/lib/site";
 import { mediaUrl } from "@/lib/supabase/env";
 import { IconArrowRight, IconCalendar, IconCompass, IconLayers, IconCode, IconQuote, IconRocket, PLATFORM_ICONS } from "@/components/icons";
@@ -28,20 +28,32 @@ const PROCESS = [
   { icon: IconRocket, title: "Déploiement & suivi", text: "Mise en production, formation des équipes, transfert de compétences et maintenance." },
 ];
 
-const CODE: [string, string][] = [
+const codeLines = (profile: Profile): [string, string][] => [
   ["nom", '"Bertin Mounok"'],
   ["rôle", `"${profile.headline}"`],
   ["expérience", `"${profile.yearsExperience}+ ans"`],
   ["stack", '[".NET", "Laravel", "React", "Flutter"]'],
   ["cloud", '["Azure", "AWS", "Supabase"]'],
   ["ia", '["Claude Code", "Gemini"]'],
-  ["remote", "true"],
+  ["remote", String(profile.available)],
 ];
 
 export default async function HomePage() {
   "use cache";
   cacheLife("days");
-  const [media, projects, posts, agenda, ongoing] = await Promise.all([getMedia("home"), getProjects(), getPosts(), getAgenda(), getOngoingProjects()]);
+  const [cv, media, projects, posts, agenda, ongoing] = await Promise.all([
+    getCv(),
+    getMedia("home"),
+    getProjects(),
+    getPosts(),
+    getAgenda(),
+    getOngoingProjects(),
+  ]);
+  const testimonials = await getTestimonials();
+  const avgRating = testimonials.length ? testimonials.reduce((n, t) => n + t.rating, 0) / testimonials.length : 0;
+  const { profile, experiences, education, skillGroups, tools } = cv;
+  const clientCountries = profile.clientCountries;
+  const CODE = codeLines(profile);
   const hero = media.find((m) => m.placement === "hero");
   const highlights = media.filter((m) => m.placement === "top");
   const quotes = media.filter((m) => m.placement === "bottom");
@@ -63,16 +75,20 @@ export default async function HomePage() {
         <div aria-hidden className="absolute right-0 bottom-0 size-[28rem] rounded-full bg-navy/50 blur-3xl" />
         <div className="container-page relative grid items-center gap-14 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr]">
           <div>
-            <p className="animate-in inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs text-success" style={{ "--i": 0 } as React.CSSProperties}>
+            {profile.available && (
+            <p className="animate-in mr-2 inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs text-success" style={{ "--i": 0 } as React.CSSProperties}>
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full animate-[ping-soft_1.6s_ease-out_infinite] rounded-full bg-success" />
                 <span className="relative inline-flex size-2 rounded-full bg-success" />
               </span>
               Disponible pour de nouveaux projets
             </p>
-            <p className="animate-in mt-3 ml-0 inline-flex items-center gap-2 rounded-full border border-[#ff7900]/40 bg-[#ff7900]/10 px-3 py-1 text-xs text-[#ffb067] sm:ml-2" style={{ "--i": 0 } as React.CSSProperties}>
-              🏆 {profile.award.label} {profile.award.year}
-            </p>
+            )}
+            {profile.award && (
+              <p className="animate-in mt-3 inline-flex items-center gap-2 rounded-full border border-[#ff7900]/40 bg-[#ff7900]/10 px-3 py-1 text-xs text-[#ffb067]" style={{ "--i": 0 } as React.CSSProperties}>
+                🏆 {profile.award.label} {profile.award.year}
+              </p>
+            )}
             <p className="eyebrow animate-in mt-6" style={{ "--i": 1 } as React.CSSProperties}>
               {profile.headline} · {years}+ ans d&apos;expérience
             </p>
@@ -345,6 +361,26 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* ========================================================= Témoignages */}
+      <section className="container-page pt-24" aria-label="Témoignages clients">
+        <SectionHeading
+          eyebrow="Témoignages"
+          title="Ils m'ont fait confiance"
+          action={{ href: "/temoignage", label: testimonials.length ? "Tous les avis" : "Laisser un avis" }}
+        >
+          {testimonials.length
+            ? `${avgRating.toFixed(1).replace(".", ",")} / 5 sur ${testimonials.length} avis. Vous avez travaillé avec moi ? Laissez le vôtre.`
+            : "Vous avez travaillé avec moi ? Votre avis aide d'autres entreprises à me faire confiance."}
+        </SectionHeading>
+        {testimonials.length > 0 && (
+          <div className="reveal-stagger mt-10 grid gap-5 md:grid-cols-3">
+            {testimonials.slice(0, 3).map((t, i) => (
+              <TestimonialCard key={t.id} t={t} style={{ "--i": i } as React.CSSProperties} />
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* ================================================================ Blog */}
       {posts.length > 0 && (
         <section className="container-page pt-24">
@@ -383,9 +419,9 @@ export default async function HomePage() {
               image: `${site.url}/img/bertin-mounok.png`,
               email: `mailto:${site.email}`,
               address: { "@type": "PostalAddress", addressLocality: "Yaoundé", addressCountry: "CM" },
-              worksFor: { "@type": "Organization", name: experiences[0].company },
+              worksFor: experiences[0] ? { "@type": "Organization", name: experiences[0].company } : undefined,
               alumniOf: education.map((e) => ({ "@type": "EducationalOrganization", name: e.school })),
-              award: `${profile.award.label} (${profile.award.year})`,
+              award: profile.award ? `${profile.award.label} (${profile.award.year})` : undefined,
               knowsLanguage: ["fr", "en"],
               knowsAbout: [...skillGroups.flatMap((g) => g.skills.map((sk) => sk.name))],
               sameAs: site.socials.map((so) => so.href),
@@ -402,6 +438,16 @@ export default async function HomePage() {
               address: { "@type": "PostalAddress", addressLocality: "Yaoundé", addressCountry: "CM" },
               areaServed: clientCountries.map((c) => ({ "@type": "Country", name: c })),
               priceRange: "Sur devis",
+              ...(testimonials.length > 0 && {
+                aggregateRating: { "@type": "AggregateRating", ratingValue: avgRating.toFixed(1), reviewCount: testimonials.length, bestRating: 5 },
+                review: testimonials.slice(0, 10).map((t) => ({
+                  "@type": "Review",
+                  author: { "@type": "Person", name: t.author },
+                  reviewBody: t.content,
+                  datePublished: t.created_at.slice(0, 10),
+                  reviewRating: { "@type": "Rating", ratingValue: t.rating, bestRating: 5 },
+                })),
+              }),
               hasOfferCatalog: {
                 "@type": "OfferCatalog",
                 name: "Développement sur mesure",

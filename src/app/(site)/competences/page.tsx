@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
-import { collaboration, methods, skillGroups, tools, type Skill } from "@/content/skills";
-import { certifications } from "@/content/profile";
+import type { Skill } from "@/content/skills";
+import { getCv } from "@/lib/cv";
 import { TechLogo } from "@/components/tech-logo";
 import { IconCode, IconCompass, IconLayers, IconRocket } from "@/components/icons";
 import { Spotlight } from "@/components/motion/spotlight";
@@ -34,7 +34,8 @@ function SkillTile({ skill, i }: { skill: Skill; i: number }) {
   );
 }
 
-export default function CompetencesPage() {
+export default async function CompetencesPage() {
+  const { skillGroups, tools, badgeGroups, certifications } = await getCv();
   const total = skillGroups.reduce((n, g) => n + g.skills.length, 0) + tools.length;
   return (
     <>
@@ -89,10 +90,7 @@ export default function CompetencesPage() {
         </div>
 
         <div className="mt-24 grid gap-5 md:grid-cols-2">
-          {[
-            { title: "Méthodes & conception", items: methods },
-            { title: "Collaboration", items: collaboration },
-          ].map((b) => (
+          {badgeGroups.map((b) => (
             <section key={b.title} className="card reveal p-6">
               <h3 className="title-caps text-xl">{b.title}</h3>
               <div className="rule-gradient mt-3" />

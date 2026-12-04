@@ -1,7 +1,8 @@
 // Compétences d'après le CV (déc. 2026) — à modifier librement.
 // `si` : identifiant simple-icons (logo SVG généré dans tech-icons.ts par `npm run icons`).
 // `icon` : image locale, utilisée quand la marque n'existe pas dans simple-icons.
-export type Skill = { name: string; si?: string; icon?: string; note?: string };
+// `svg` : logo déjà résolu (contenu venant de Supabase).
+export type Skill = { name: string; si?: string; icon?: string; note?: string; svg?: { path: string; hex: string } };
 export type SkillGroup = { title: string; skills: Skill[] };
 
 const icon = (file: string) => `/img/competences/${file}`;
@@ -81,11 +82,13 @@ export const skillGroups: SkillGroup[] = [
 export const methods = ["Agile Scrum", "UML", "Merise", "SOLID", "Clean Architecture", "MVC / MVVM", "Tests unitaires", "API REST"];
 
 export const tools: Skill[] = [
-  { name: "Git", si: "git", note: "Versioning" },
+  { name: "Git / Gitflow", si: "git", note: "Versioning" },
   { name: "GitHub", si: "github", note: "Code & CI" },
   { name: "GitLab", si: "gitlab", note: "Code & CI" },
   { name: "Bitbucket", si: "bitbucket", note: "Code" },
   { name: "Jira", si: "jira", note: "Gestion de projet" },
+  { name: "Redmine", si: "redmine", note: "Suivi des tickets" },
+  { name: "MS Project", note: "Planification" },
   { name: "Trello", si: "trello", note: "Gestion de projet" },
   { name: "Notion", si: "notion", note: "Documentation" },
   { name: "Enterprise Architect", note: "Modélisation UML" },
@@ -95,6 +98,7 @@ export const tools: Skill[] = [
   { name: "Insomnia", si: "insomnia", note: "Tests d'API" },
   { name: "Swagger", si: "swagger", note: "Documentation d'API" },
   { name: "Figma", si: "figma", note: "Maquettes UI" },
+  { name: "SonarQube", si: "sonarqubeserver", note: "Qualité du code" },
   { name: "Jest", si: "jest", note: "Tests JS / TS" },
   { name: "MSTest", note: "Tests .NET" },
   { name: "Visual Studio", icon: icon("ms_vs_studio.png"), note: "IDE .NET" },

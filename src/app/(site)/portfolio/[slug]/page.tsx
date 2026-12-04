@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: PageProps<"/portfolio/[slug]"
   if (!project) return { title: "Projet introuvable" };
   const stack = techList(project.languages, project.frameworks, project.dbms);
   return {
-    title: `${project.title} — ${PLATFORMS[project.platform].label}`,
-    description: project.description.replace(/\s+/g, " ").slice(0, 155),
+    title: project.seo_title || `${project.title} — ${PLATFORMS[project.platform].label}`,
+    description: project.seo_description || (project.challenge ?? project.description).replace(/\s+/g, " ").slice(0, 155),
     keywords: stack,
     alternates: { canonical: `/portfolio/${project.slug}` },
     openGraph: { type: "article", locale: "fr_FR", siteName: site.name, url: `/portfolio/${project.slug}`, title: project.title },
@@ -41,6 +41,10 @@ export default async function ProjectPage({ params }: PageProps<"/portfolio/[slu
   const images = project.project_images ?? [];
   const cover = mediaUrl(images[0]?.path);
   const stack = techList(project.languages, project.frameworks, project.dbms, project.tools);
+  const results = (project.results ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^[-•*]\s*/, "").trim())
+    .filter(Boolean);
   const idx = all.findIndex((p) => p.id === project.id);
   const prev = idx > 0 ? all[idx - 1] : null;
   const next = idx >= 0 && idx < all.length - 1 ? all[idx + 1] : null;
@@ -121,6 +125,42 @@ export default async function ProjectPage({ params }: PageProps<"/portfolio/[slu
       {/* -------------------------------------------------------------- Contenu */}
       <div className="container-page grid gap-12 py-14 lg:grid-cols-[1fr_340px]">
         <div className="min-w-0">
+          {(project.challenge || project.solution || results.length > 0) && (
+            <section className="reveal mb-14" aria-label="Étude de cas">
+              <p className="eyebrow">Étude de cas</p>
+              <div className="mt-6 grid gap-5 md:grid-cols-2">
+                {project.challenge && (
+                  <div className="card p-6">
+                    <h2 className="title-caps text-xl">Le défi</h2>
+                    <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-text/85">{project.challenge}</p>
+                  </div>
+                )}
+                {project.solution && (
+                  <div className="card p-6">
+                    <h2 className="title-caps text-xl">La solution</h2>
+                    <p className="mt-3 text-[15px] leading-relaxed whitespace-pre-line text-text/85">{project.solution}</p>
+                  </div>
+                )}
+              </div>
+              {results.length > 0 && (
+                <div className="card mt-5 border-success/40 p-6">
+                  <h2 className="title-caps text-xl">
+                    Les <span className="text-gradient">résultats</span>
+                  </h2>
+                  <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {results.map((r) => (
+                      <li key={r} className="flex gap-3 text-[15px]">
+                        <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-success/20 text-success">
+                          <IconCheck className="size-3.5" />
+                        </span>
+                        {r}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          )}
           <section className="reveal">
             <p className="eyebrow">Mission</p>
             <h2 className="title-caps mt-3 text-2xl">Travaux effectués</h2>
@@ -211,7 +251,7 @@ export default async function ProjectPage({ params }: PageProps<"/portfolio/[slu
           "@context": "https://schema.org",
           "@type": "CreativeWork",
           name: project.title,
-          description: project.description,
+          description: project.seo_description || project.challenge || project.description,
           url: `${site.url}/portfolio/${project.slug}`,
           image: cover,
           dateCreated: project.started_on ?? undefined,

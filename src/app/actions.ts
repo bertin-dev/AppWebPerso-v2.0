@@ -145,3 +145,37 @@ export async function subscribeNewsletter(_: FormState, form: FormData): Promise
     return ERROR_MSG;
   }
 }
+
+// -------------------------------------------------------------- Témoignages
+const optText = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
+const testimonialSchema = z.object({
+  author: name,
+  role: optText(80),
+  company: optText(120),
+  project: optText(120),
+  rating: z.coerce.number().int().min(1, "Choisissez une note.").max(5),
+  content: z.string().trim().min(20, "Au moins 20 caractères.").max(1500, "1500 caractères maximum."),
+  email: email.optional().or(z.literal("").transform(() => undefined)),
+});
+
+/** Avis proposé par un visiteur : enregistré non publié, à valider dans /admin/temoignages. */
+export async function submitTestimonial(_: FormState, form: FormData): Promise<FormState> {
+  if (isBot(form)) return { ok: true, message: "Merci pour votre avis !" };
+  const parsed = testimonialSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return { ok: false, message: "Vérifiez les champs indiqués.", errors: fieldErrors(parsed.error.issues) };
+  try {
+    if (await rateLimited("testimonial", 3, 60)) return RATE_MSG;
+    const { error } = await serviceClient().from("testimonials").insert({ ...parsed.data, published: false });
+    if (error) throw error;
+    const d = parsed.data;
+    await notifyOwner(
+      `Nouveau témoignage de ${d.author} (${d.rating}/5)`,
+      { Auteur: d.author, Fonction: d.role, Entreprise: d.company, Projet: d.project, Note: `${d.rating}/5`, Avis: d.content, "E-mail": d.email },
+      d.email,
+    );
+    return { ok: true, message: "Merci pour votre avis ! Il sera publié après validation." };
+  } catch (e) {
+    console.error("[testimonial]", e);
+    return ERROR_MSG;
+  }
+}

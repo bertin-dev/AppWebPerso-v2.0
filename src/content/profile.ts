@@ -14,6 +14,21 @@ export const profile = {
   award: { label: "Lauréat du 3ᵉ prix Orange Fab Sénégal", year: "2024", project: "OZ Stream" },
 };
 
+/** Projet réalisé : en entreprise (rattaché à une expérience) ou en freelance. */
+export type MissionDetail = {
+  name: string;
+  role?: string;
+  period?: string;
+  location?: string;
+  text: string;
+  stack: string[];
+  platforms?: string[];
+  achievements?: string[];
+  url?: string;
+  outcome?: string; // résultat / livraison (« Déployé chez… »)
+  badge?: string;
+};
+
 export type Experience = {
   role: string;
   company: string;
@@ -21,7 +36,7 @@ export type Experience = {
   period: string;
   start: string; // AAAA-MM, pour le tri
   summary?: string;
-  missions?: { name: string; text: string; stack: string[]; platforms?: string[] }[];
+  missions?: MissionDetail[];
   stack?: string[];
   url?: string;
 };
@@ -36,20 +51,49 @@ export const experiences: Experience[] = [
     missions: [
       {
         name: "SFA — Sales Force Automation",
-        text: "Intégration Odoo ↔ mobile, conception UML et sprints Agile. Solution déployée chez CHC Pharma, ADISCO et Commerce International.",
-        stack: ["Odoo 19", "FastAPI", "React Native"],
+        role: "Conception, développement mobile, intégration de services",
+        text: "Solution d'automatisation de la force de vente pour accroître les revenus et suivre les ventes en temps réel, reposant sur Odoo (ERP), un middleware Django, une application Flutter et Traccar (géolocalisation).",
+        stack: ["Odoo", "Django", "Flutter", "Dart", "RPC / REST", "Traccar", "Redmine", "Alfresco"],
         platforms: ["Web", "Android", "iOS"],
+        achievements: [
+          "Conception fonctionnelle avec UML",
+          "Développement du middleware et gestion des endpoints",
+          "Communication entre Odoo et le mobile via RPC / REST",
+          "Sprints Agile, tickets et revues de code",
+          "Formation des utilisateurs finaux",
+        ],
+        url: "https://play.google.com/store/apps/details?id=com.its.sfa",
+        outcome: "Déployé avec succès chez CHC Pharma, ADISCO et Commerce International.",
       },
       {
         name: "EVOCASH — Tokenization",
-        text: "Application React Native connectée à un smart contract blockchain : achat et vente d'actifs, authentification multi-fournisseurs, tests unitaires Jest. Livrée à un client basé aux USA.",
-        stack: ["TypeScript", "React Native", "Node.js", "Express.js", "Jest"],
+        role: "Conception, développement mobile, intégration de services",
+        text: "Application mobile connectée à un smart contract blockchain : gestion d'actifs, achat, vente, dépôt, retrait et conversion. API Express.js, application React Native (Expo).",
+        stack: ["TypeScript", "React Native", "Expo", "Node.js", "Express.js", "Jest", "TypeDoc"],
+        platforms: ["Android", "iOS"],
+        achievements: [
+          "Conception fonctionnelle UML et intégration du design Figma",
+          "Authentification, vérification OTP et création de compte ; connexion Google, Facebook et X",
+          "Gestion des actifs : achat, vente, dépôt, retrait, conversion, historique filtré et graphiques",
+          "Analyse comparative des marchés de devises et fil d'actualité financière",
+          "Tests unitaires et couverture de code avec Jest, documentation technique TypeDoc",
+        ],
+        url: "https://evocash.org/",
+        outcome: "Projet complet (code source et documentation) transmis au client aux États-Unis.",
       },
       {
         name: "GAS — Garantie Autonome Santé",
-        text: "Application de gestion d'assurances : paiements électroniques, cotisations et remboursements, suivi d'activité et rapports.",
-        stack: ["Flutter", "Dart", "Django", "Odoo", "CinetPay"],
+        role: "Conception, développement mobile, intégration des paiements",
+        text: "Solution de gestion d'assurances santé reposant sur Odoo (ERP), un middleware Django et une application Flutter.",
+        stack: ["Flutter", "Dart", "Django", "Odoo", "RPC / REST", "CinetPay"],
         platforms: ["Android"],
+        achievements: [
+          "Gestion des cotisations et des remboursements",
+          "Historique des activités avec filtres et rapports",
+          "Intégration de l'agrégateur de paiement électronique CinetPay",
+          "Rédaction du manuel d'utilisation",
+        ],
+        url: "https://play.google.com/store/apps/details?id=com.gas.insurance&hl=fr",
       },
       {
         name: "NexTrade",
@@ -60,14 +104,28 @@ export const experiences: Experience[] = [
     ],
   },
   {
-    role: "Développeur Mobile & Backend .NET",
+    role: "Développeur .NET",
     company: "SMOPAYE SARL",
     place: "Yaoundé, Cameroun",
     period: "Mars 2019 — févr. 2022",
     start: "2019-03",
-    summary:
-      "E-ZPASS : plateforme de paiement sans contact (NFC / QR) pour transports, commerces et pharmacies — backend ASP.NET Core, authentification MS Identity, CI/CD sur Azure DevOps.",
-    stack: ["ASP.NET Core", "MS Identity", "Azure DevOps", "Android", "NFC"],
+    summary: "Système multiservices d'offres de paiement électronique.",
+    missions: [
+      {
+        name: "E-ZPASS",
+        role: "Développement backend, CI/CD, support technique",
+        text: "Plateforme de paiement sans contact (NFC, QR code) pour les transports, commerces et pharmacies : architecture multicouche avec Android, API Laravel, Bootstrap et ASP.NET Core.",
+        stack: ["ASP.NET Core 3.1", "C#", "Entity Framework", "SQL Server", "MS Identity", "Azure DevOps", "Docker", "MSTest", "Android"],
+        platforms: ["Web", "Android"],
+        achievements: [
+          "Conception et développement du backend .NET et de l'application mobile",
+          "Authentification avec Identity et intégration des services de paiement",
+          "Système de gestion et intégration continue (CI/CD) sur Azure DevOps",
+          "Formation des utilisateurs finaux",
+        ],
+        outcome: "Déployé sur les serveurs de SMOPAYE SARL.",
+      },
+    ],
   },
   {
     role: "Développeur .NET",
@@ -75,8 +133,31 @@ export const experiences: Experience[] = [
     place: "Yaoundé, Cameroun",
     period: "Août 2017 — mars 2019",
     start: "2017-08",
-    summary: "Développement et maintenance d'un ERP métier sur mesure : paie, RH, caisse, stock et droits d'accès.",
-    stack: ["C#", "WinForms", ".NET Framework 4.5", "ADO.NET", "Telerik", "SQL Server", "Merise"],
+    missions: [
+      {
+        name: "ERP métier",
+        role: "Développement des modules de l'ERP",
+        text: "ERP sur mesure en architecture MVC pour la gestion de la paie, des RH, de la caisse, du stock de gasoil et des droits d'accès.",
+        stack: ["C#", "WinForms", "ADO.NET", ".NET Framework 4.5", "SQL Server 2016", "Telerik Reporting", "Inno Setup", "VSTS", "MSTest"],
+        platforms: ["Windows"],
+        achievements: [
+          "Conception avec Merise",
+          "Modules RH, paie, caisses, stock de gasoil et droits d'accès utilisateurs",
+          "Procédures stockées SQL Server",
+          "Maintenance corrective et évolutive, formation des utilisateurs finaux",
+        ],
+        outcome: "Déployé sur les serveurs d'ATIDOLF Nigeria Ltd.",
+      },
+    ],
+  },
+  {
+    role: "Développeur Web & Responsable formation",
+    company: "Institut Salomon",
+    place: "Douala, Cameroun",
+    period: "Mai 2016 — juin 2017",
+    start: "2016-05",
+    summary: "Conception et administration du site web du centre, formation des apprenants (MS Office, développement web), planification des cours des enseignants.",
+    stack: ["PHP", "MySQL", "JavaScript", "jQuery", "HTML / CSS"],
   },
   {
     role: "Stagiaire",
@@ -84,30 +165,15 @@ export const experiences: Experience[] = [
     place: "Douala, Cameroun",
     period: "Juil. — sept. 2016",
     start: "2016-07",
-    summary: "Refonte du site web de l'entreprise, création et sécurisation de sa page Facebook, gestion du parc informatique.",
+    summary: "Création du nouveau site web de l'entreprise, création et sécurisation de sa page Facebook, gestion du parc informatique.",
+    stack: ["PHP", "MySQL", "JavaScript", "HTML / CSS"],
     url: "https://www.info-mac.fr/",
-  },
-  {
-    role: "Développeur Web & Responsable Formation",
-    company: "Institut Salomon",
-    place: "Douala, Cameroun",
-    period: "Mai 2016 — juin 2017",
-    start: "2016-05",
-    summary: "Conception et administration du site web du centre, formation des apprenants en développement web, planification des cours.",
   },
 ];
 
-export type Mission = {
-  name: string;
-  period: string;
-  location: string;
-  text: string;
-  stack: string[];
-  platforms: string[];
-  badge?: string;
-};
+export type Mission = MissionDetail & { period: string; location: string; platforms: string[] };
 
-/** Projets freelance / remote (sélection). */
+/** Projets freelance / remote, du plus récent au plus ancien. */
 export const missions: Mission[] = [
   {
     name: "TopZenou",
@@ -119,60 +185,143 @@ export const missions: Mission[] = [
   },
   {
     name: "Marketplace Famateils B2B",
+    role: "Développement web & mobile",
     period: "Depuis oct. 2025",
     location: "Yaoundé",
-    text: "Audit, optimisation des performances, correction de bugs, amélioration UX/UI, API REST, abonnements, paiements et mise en production.",
-    stack: ["C#", "ASP.NET", ".NET 8", "Flutter", "Claude Code"],
+    text: "Audit, maintenance corrective et évolutive, optimisation et développement de la plateforme B2B et de son application mobile.",
+    stack: ["C#", ".NET Framework 4.5", "Web API .NET 8", "Flutter", "Dart", "Claude Code"],
     platforms: ["Web", "Android", "iOS"],
+    achievements: [
+      "Audit et prise en main de toute la plateforme",
+      "Optimisation du temps de chargement des pages",
+      "Corrections : connexion Google, commandes, paiements, newsletter, campagnes, foires, chat…",
+      "Refonte UX/UI des pages paiements, commandes, campagnes, offres d'emploi et accueil",
+      "Système d'abonnement et plans de souscription aux offres d'emploi",
+      "Web API .NET 8 pour l'application mobile, mise en production",
+    ],
+    url: "https://www.famateilsb2b.com/",
   },
   {
     name: "Tekebarberhouse",
+    role: "Développement web",
     period: "Oct. — déc. 2025",
     location: "Yaoundé",
-    text: "SaaS de réservation : créneaux, planification, abonnements, points de fidélité, cartes cadeaux et paiements Mobile Money.",
-    stack: ["Laravel 12", "React", "PHP 8.4", "TypeScript"],
+    text: "SaaS de réservation pour salon de coiffure : analyse, conception, développement et mise en production.",
+    stack: ["Laravel 12", "PHP 8.4", "React", "TypeScript", "MySQL"],
     platforms: ["Web", "Android"],
+    achievements: [
+      "API web : réservation par créneaux, planning des barbiers, gestion des rôles",
+      "Points de fidélité calculés automatiquement, cartes cadeaux et abonnements",
+      "Intégration du design et consommation de l'API avec React",
+      "Configuration du serveur et mise en production",
+    ],
+    url: "https://tekebarberhouse.com/",
   },
   {
     name: "Currency Circle",
+    role: "Développement mobile",
     period: "Janv. — avr. 2025",
     location: "Royaume-Uni",
-    text: "Application de conversion et de mise en relation de devises : authentification, OTP, chat temps réel, notifications push, historique et évaluation des transactions.",
-    stack: ["React Native", "Expo", "Node.js", "TypeScript"],
+    text: "Application de conversion automatique de devises et de mise en relation entre particuliers.",
+    stack: ["TypeScript", "React Native", "Expo", "Node.js", "Bitbucket", "Trello"],
     platforms: ["Android", "iOS"],
+    achievements: [
+      "Intégration de tous les designs Figma et connexion Google (SSO)",
+      "Traduction automatique selon la langue du téléphone ; inscription, OTP et mot de passe oublié",
+      "Conversion des devises, gestion des offres et des correspondances",
+      "Chat en temps réel avec notifications push",
+      "Historique et évaluation de chaque correspondance",
+    ],
+    outcome: "Projet complet (code source et passation) transmis au Scrum Master.",
+  },
+  {
+    name: "VIRSCHO",
+    role: "Développement web & mobile",
+    period: "Mai — sept. 2024",
+    location: "Yaoundé",
+    text: "Reprise et poursuite de la plateforme VIRSCHO (GENS SARL) : API Laravel, plateforme web et application mobile.",
+    stack: ["Laravel 10", "PHP 8", "MySQL", "Bootstrap 5", "Flutter", "GitHub"],
+    platforms: ["Web", "Android"],
+    achievements: [
+      "Analyse et conception avec UML",
+      "Planning par phases jusqu'à la livraison, suivi sur Jira",
+      "API Laravel, plateforme web (Bootstrap 5) et application mobile Flutter",
+      "Migration de la base de données",
+    ],
   },
   {
     name: "InLive Stream",
+    role: "Développement backend .NET",
     period: "Nov. 2023 — mars 2024",
     location: "France",
-    text: "Backend .NET 7 : refactorisation des uploads médias selon SOLID, journalisation, optimisation des files d'attente et authentification Identity.",
-    stack: ["C#", ".NET 7 Web API", "Entity Framework", "SQL Server", "AWS S3", "Serilog"],
+    text: "Reprise et évolution du backend d'une plateforme de streaming.",
+    stack: ["C#", ".NET 7 Web API", "Entity Framework", "SQL Server", "AWS S3", "Serilog", "Identity", "Swagger", "GitLab"],
     platforms: ["Web"],
+    achievements: [
+      "Refactorisation de l'upload des médias vers AWS S3 selon les principes SOLID",
+      "Journalisation des erreurs et exceptions avec Serilog",
+      "Optimisation du système de files d'attente",
+      "Authentification avec ASP.NET Identity",
+    ],
+    url: "https://inlive-group.com/",
+    outcome: "Code source transmis au Scrum Master en France.",
+  },
+  {
+    name: "GEDLA",
+    role: "Développement web",
+    period: "Nov. 2022 — mai 2023",
+    location: "Douala",
+    text: "Solution de gestion électronique des documents (GED) pour ADS-SYS SARL : de l'analyse à la mise en production.",
+    stack: ["Laravel 9", "PHP 8", "MySQL", "Bootstrap 4", "UML"],
+    platforms: ["Web"],
+    achievements: [
+      "Diagrammes UML : cas d'utilisation, classes, séquence, activité",
+      "Base de données et requêtes SQL",
+      "Tests unitaires et intégration continue des modules",
+      "Configuration du serveur de production",
+    ],
+    outcome: "Projet complet (code source et documentation) transmis à ADS-SYS SARL.",
   },
   {
     name: "OZ Stream",
+    role: "Chef de projet, développement Android Smart TV",
     period: "Depuis juil. 2021",
     location: "Sénégal",
-    text: "Application de streaming pour Smart TV : conception, développement, pilotage Agile/Scrum, coordination technique et déploiement.",
-    stack: ["Android TV", "Scrum"],
+    text: "Solution de streaming vidéo : analyse, conception et application Android pour Smart TV.",
+    stack: ["Android TV", "Scrum", "Trello", "GitHub"],
     platforms: ["Web", "Android", "iOS"],
+    achievements: [
+      "Analyse et conception de la solution de streaming",
+      "Pilotage Scrum, planification et suivi des tâches sur Trello",
+      "Revues de code et documentation technique",
+      "Déploiement sur les serveurs de streaming et d'hébergement",
+    ],
+    url: "https://play.google.com/store/search?q=oz%20stream&c=apps",
     badge: "3ᵉ prix Orange Fab Sénégal 2024",
   },
   {
     name: "CINAF TV",
+    role: "Développement Android Smart TV",
     period: "Janv. — mars 2021",
     location: "Douala",
-    text: "Application Smart TV : intégration d'API REST, tests automatisés, maintenance évolutive et publication sur Google Play.",
-    stack: ["Android", "MVP", "REST", "Espresso"],
+    text: "Application de streaming vidéo pour Smart TV, publiée sur Google Play.",
+    stack: ["Android", "MVP", "Leanback", "REST", "Espresso"],
     platforms: ["Android"],
+    achievements: [
+      "Architecture MVP et consommation de l'API REST",
+      "Interface TV avec la bibliothèque Android Leanback",
+      "Tests avec Espresso, maintenance corrective et évolutive",
+      "Publication sur le Play Store",
+    ],
+    url: "https://play.google.com/store/search?q=cinaf&c=apps",
   },
 ];
 
 export const education = [
   { years: "2019 — 2020", title: "Licence professionnelle en informatique", school: "Institut Siantou", note: "Génie logiciel et bases de données" },
   { years: "2017 — 2018", title: "BTS Informatique de gestion", school: "Institut Supérieur de Gestion" },
-  { years: "2015 — 2016", title: "DQP — Développement d'applications", school: "CIS Formation" },
-  { years: "2013 — 2014", title: "Baccalauréat série C", school: "Collège Adonai" },
+  { years: "2015 — 2016", title: "DQP — Développement d'applications", school: "CIS Formation", note: "Sous la tutelle du ministère de l'Emploi et de la Formation professionnelle" },
+  { years: "2013 — 2014", title: "Baccalauréat scientifique, série C", school: "Collège Adonai" },
 ];
 
 export const certifications = [
