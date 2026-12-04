@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/blog", 0.8, "weekly"],
     ["/contact", 0.7, "yearly"],
     ["/culture", 0.3, "yearly"],
+    ["/mentions-legales", 0.2, "yearly"],
   ];
   return [
     ...pages.map(([p, priority, changeFrequency]) => ({

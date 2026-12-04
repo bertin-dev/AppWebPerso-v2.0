@@ -54,7 +54,18 @@ const nextConfig: NextConfig = {
         permanent: true,
       })),
     );
+    // Anciens articles : ?id_page=7&article=N (doit précéder la règle générique id_page=7)
+    const articles = ["/Public/index.php", "/Public/Portfolio", "/index.php"].map((source) => ({
+      source,
+      has: [
+        { type: "query" as const, key: "id_page", value: "7" },
+        { type: "query" as const, key: "article", value: "(?<id>[0-9]+)" },
+      ],
+      destination: "/blog/id/:id",
+      permanent: true,
+    }));
     return [
+      ...articles,
       ...legacy,
       { source: "/Public", destination: "/", permanent: true },
       { source: "/Public/index.php", destination: "/", permanent: true },

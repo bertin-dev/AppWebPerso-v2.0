@@ -4,7 +4,8 @@ import { SubmitButton } from "./confirm-button";
 import { MarkdownEditor } from "./markdown-editor";
 import { Field } from "./ui";
 
-const toLocalInput = (iso: string | null | undefined) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
+/** Date ISO → valeur de champ datetime-local à l'heure de Douala (UTC+1, sans heure d'été). */
+const toLocalInput = (iso: string | null | undefined) => (iso ? new Date(new Date(iso).getTime() + 3600_000).toISOString().slice(0, 16) : "");
 
 export function PostForm({ post, categories }: { post?: Post; categories: PostCategory[] }) {
   return (
@@ -34,7 +35,7 @@ export function PostForm({ post, categories }: { post?: Post; categories: PostCa
         <Field label="Mots-clés" hint="Séparés par des virgules.">
           <input name="keywords" defaultValue={post?.keywords.join(", ")} className="input" />
         </Field>
-        <Field label="Date de publication" hint="Vide = maintenant, à la publication.">
+        <Field label="Date de publication" hint="Heure de Douala. Vide = maintenant, à la publication.">
           <input name="published_at" type="datetime-local" defaultValue={toLocalInput(post?.published_at)} className="input" />
         </Field>
       </div>

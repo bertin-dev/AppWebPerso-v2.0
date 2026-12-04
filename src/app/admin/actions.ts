@@ -17,6 +17,19 @@ function fail(error: { message: string } | null, context: string): void {
   }
 }
 
+/** Slug libre dans la table : ajoute -2, -3… si un autre enregistrement l'utilise déjà. */
+async function uniqueSlug(db: Db, table: "projects" | "posts", wanted: string, id: number | null) {
+  const base = wanted || "sans-titre";
+  const { data } = await db.from(table).select("id, slug").like("slug", `${base}%`);
+  const taken = new Set((data ?? []).filter((r) => r.id !== id).map((r) => r.slug));
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+/** Champ datetime-local (sans fuseau) interprété à l'heure de Douala (UTC+1). */
+const douala = (v: string | null) => (v && !/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? `${v}+01:00` : v);
+
 // ------------------------------------------------------------------- Auth
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const email = str(form, "email");
@@ -49,7 +62,7 @@ export async function saveProject(form: FormData) {
   if (!isPlatform(platform)) throw new Error("Plateforme invalide");
   const row = {
     title,
-    slug: slugify(str(form, "slug") ?? title),
+    slug: await uniqueSlug(db, "projects", slugify(str(form, "slug") ?? title), id),
     kind: str(form, "kind") === "entreprise" ? "entreprise" : "freelance",
     platform,
     started_on: str(form, "started_on"),
@@ -159,7 +172,7 @@ export async function savePost(form: FormData) {
   const published = bool(form, "published");
   const row = {
     title,
-    slug: slugify(str(form, "slug") ?? title),
+    slug: await uniqueSlug(db, "posts", slugify(str(form, "slug") ?? title), id),
     excerpt: str(form, "excerpt"),
     content: str(form, "content") ?? "",
     cover_path: str(form, "cover_path"),
@@ -169,7 +182,7 @@ export async function savePost(form: FormData) {
       .filter(Boolean),
     category_id: num(form, "category_id"),
     published,
-    published_at: str(form, "published_at") ?? (published ? new Date().toISOString() : null),
+    published_at: douala(str(form, "published_at")) ?? (published ? new Date().toISOString() : null),
   };
   let postId = id;
   if (id) {
@@ -324,8 +337,6 @@ export async function deleteMedia(form: FormData) {
 export async function saveAgenda(form: FormData) {
   const { db } = await requireAdmin();
   const id = num(form, "id");
-  // les champs datetime-local n'ont pas de fuseau : on les interprète à l'heure de Douala (UTC+1)
-  const douala = (v: string | null) => (v && !/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? `${v}+01:00` : v);
   const row = { label: str(form, "label") ?? "", starts_at: douala(str(form, "starts_at")), ends_at: douala(str(form, "ends_at")) };
   const { error } = id ? await db.from("agenda_items").update(row).eq("id", id) : await db.from("agenda_items").insert(row);
   fail(error, "Agenda");
