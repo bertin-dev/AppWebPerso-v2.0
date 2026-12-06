@@ -233,7 +233,9 @@ export async function savePost(form: FormData) {
     postId = data!.id;
   }
   updateTag(TAGS.posts);
-  redirect(`/admin/articles/${postId}?ok=1`);
+  const notify = bool(form, "notify");
+  const announced = notify ? await announcePost(db, postId!) : null;
+  redirect(`/admin/articles/${postId}?ok=1${notify ? `&nl=${announced ?? "non"}` : ""}`);
 }
 
 export async function deletePost(form: FormData) {
@@ -329,6 +331,31 @@ export async function setInboxStatus(form: FormData) {
   fail(error, "Statut");
 }
 
+/** Étapes commerciales d'une demande de devis (migration 20261206000000_quote_pipeline.sql). */
+const QUOTE_STAGES = ["to_quote", "sent", "negotiation", "won", "lost"] as const;
+
+export async function saveQuoteTracking(form: FormData) {
+  const { db } = await requireAdmin();
+  const id = num(form, "id");
+  const stage = str(form, "stage") as (typeof QUOTE_STAGES)[number];
+  if (!id || !QUOTE_STAGES.includes(stage)) throw new Error("Paramètres invalides");
+  const amount = num(form, "amount");
+  const followUp = str(form, "follow_up_on");
+  const { data: before } = await db.from("quote_requests").select("stage").eq("id", id).maybeSingle();
+  const { error } = await db
+    .from("quote_requests")
+    .update({
+      stage,
+      amount: amount == null ? null : Math.max(0, Math.round(amount)),
+      // plus de relance une fois le devis gagné ou perdu
+      follow_up_on: stage === "won" || stage === "lost" ? null : /^\d{4}-\d{2}-\d{2}$/.test(followUp ?? "") ? followUp : null,
+      notes: str(form, "notes"),
+      ...(before?.stage !== stage ? { stage_updated_at: new Date().toISOString() } : {}),
+    })
+    .eq("id", id);
+  fail(error, "Suivi du devis");
+}
+
 export async function deleteInboxItem(form: FormData) {
   const { db } = await requireAdmin();
   const table = INBOX_TABLES[str(form, "box") as keyof typeof INBOX_TABLES];
@@ -370,6 +397,22 @@ export async function sendNewsletter(_: FormState, form: FormData): Promise<Form
     if (recipients.length === 0) return { ok: false, message: "Aucun abonné." };
   }
 
+  const { sent, failed } = await deliver(recipients, test ? `[TEST] ${subject}` : subject, body, apiKey, from);
+
+  if (test) {
+    return failed
+      ? { ok: false, message: "Échec de l'envoi de test (voir les journaux)." }
+      : { ok: true, message: `E-mail de test envoyé à ${recipients[0]}.` };
+  }
+  const { error } = await db.from("newsletter_campaigns").insert({ subject, body, recipients: sent, failed });
+  if (error) console.error("[newsletter:history]", error.message);
+  return failed
+    ? { ok: sent > 0, message: `${sent} envoi(s) réussi(s), ${failed} échec(s).` }
+    : { ok: true, message: `Newsletter envoyée à ${sent} abonné(s).` };
+}
+
+/** Envoi par lots de 100 (API batch de Resend), avec lien de désinscription personnel. */
+async function deliver(recipients: string[], subject: string, body: string, apiKey: string, from: string) {
   const resend = new Resend(apiKey);
   let sent = 0;
   let failed = 0;
@@ -381,7 +424,7 @@ export async function sendNewsletter(_: FormState, form: FormData): Promise<Form
         return {
           from,
           to,
-          subject: test ? `[TEST] ${subject}` : subject,
+          subject,
           html,
           text,
           headers: { "List-Unsubscribe": `<${unsub}>` },
@@ -395,17 +438,38 @@ export async function sendNewsletter(_: FormState, form: FormData): Promise<Form
       sent += data?.data?.length ?? chunk.length;
     }
   }
+  return { sent, failed };
+}
 
-  if (test) {
-    return failed
-      ? { ok: false, message: "Échec de l'envoi de test (voir les journaux)." }
-      : { ok: true, message: `E-mail de test envoyé à ${recipients[0]}.` };
-  }
+/** Annonce un article publié à tous les abonnés (une seule fois par article). Renvoie le nombre d'envois. */
+async function announcePost(db: Db, postId: number): Promise<number | null> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!apiKey || !from || !newsletterSecretConfigured()) return null;
+  const { data: post } = await db
+    .from("posts")
+    .select("title, slug, excerpt, published, published_at, newsletter_sent_at")
+    .eq("id", postId)
+    .maybeSingle();
+  // déjà envoyé, non publié, ou programmé dans le futur : on n'envoie pas
+  if (!post?.published || post.newsletter_sent_at || (post.published_at && new Date(post.published_at) > new Date())) return null;
+  const { data: subs } = await db.from("newsletter_subscribers").select("email");
+  const recipients = [...new Set((subs ?? []).map((r) => String(r.email).toLowerCase()))];
+  if (!recipients.length) return 0;
+  // on marque d'abord : un double clic ne doit pas provoquer un double envoi
+  const { data: claimed } = await db
+    .from("posts")
+    .update({ newsletter_sent_at: new Date().toISOString() })
+    .eq("id", postId)
+    .is("newsletter_sent_at", null)
+    .select("id");
+  if (!claimed?.length) return null;
+  const subject = `Nouvel article : ${post.title}`;
+  const body = [post.excerpt ?? "Un nouvel article vient d'être publié sur le blog.", `[Lire l'article →](/blog/${post.slug})`].join("\n\n");
+  const { sent, failed } = await deliver(recipients, subject, body, apiKey, from);
   const { error } = await db.from("newsletter_campaigns").insert({ subject, body, recipients: sent, failed });
   if (error) console.error("[newsletter:history]", error.message);
-  return failed
-    ? { ok: sent > 0, message: `${sent} envoi(s) réussi(s), ${failed} échec(s).` }
-    : { ok: true, message: `Newsletter envoyée à ${sent} abonné(s).` };
+  return sent;
 }
 
 // ------------------------------------------------- Accueil : médias, agenda

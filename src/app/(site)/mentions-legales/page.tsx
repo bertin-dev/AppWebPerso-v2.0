@@ -56,7 +56,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     title: "Mesure d'audience et cookies",
     body: (
       <p>
-        L&apos;audience est mesurée avec Vercel Analytics, de façon anonyme et agrégée, sans cookie publicitaire ni suivi d&apos;un site
+        L&apos;audience et les performances sont mesurées avec Vercel Analytics et Vercel Speed Insights, de façon anonyme et agrégée, sans cookie publicitaire ni suivi d&apos;un site
         à l&apos;autre. Aucun cookie n&apos;est déposé pour les visiteurs ; seul l&apos;espace d&apos;administration utilise un cookie de
         session, indispensable à la connexion.
       </p>

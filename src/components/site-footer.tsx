@@ -131,6 +131,11 @@ export async function SiteFooter() {
                 </li>
               ))}
               <li>
+                <Link className={linkCls} href="/methode">
+                  Ma méthode de travail
+                </Link>
+              </li>
+              <li>
                 <Link className={linkCls} href="/temoignage">
                   Témoignages clients
                 </Link>

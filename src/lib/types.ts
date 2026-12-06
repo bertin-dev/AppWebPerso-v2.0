@@ -57,6 +57,8 @@ export type Post = {
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  /** Date d'envoi de l'article aux abonnés (migration 20261206000000). */
+  newsletter_sent_at?: string | null;
   post_categories?: PostCategory | null;
   /** Calculé par getPosts / getPost. */
   reading_minutes?: number;

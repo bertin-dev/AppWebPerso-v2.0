@@ -146,7 +146,7 @@ export default async function ServicesPage() {
         )}
 
         <section id="faq" className="mt-28 scroll-mt-24" aria-label="Questions fréquentes">
-          <SectionHeading eyebrow="FAQ" title="Questions fréquentes" />
+          <SectionHeading eyebrow="FAQ" title="Questions fréquentes" action={{ href: "/methode", label: "Ma méthode de travail" }} />
           <div className="mt-10 grid gap-3 lg:grid-cols-2">
             {FAQ.map((f) => (
               <details key={f.q} className="card group reveal p-5 [&_summary::-webkit-details-marker]:hidden">

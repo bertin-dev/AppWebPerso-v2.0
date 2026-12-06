@@ -1,8 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { fieldErrors, isBot, notifyOwner, rateLimited, type FormState } from "@/lib/forms";
-import { PLATFORMS } from "@/lib/site";
+import { fieldErrors, isBot, notifyOwner, rateLimited, sendVisitorMail, type FormState } from "@/lib/forms";
+import { PLATFORMS, site } from "@/lib/site";
 import { serviceClient } from "@/lib/supabase/service";
 
 const RATE_MSG: FormState = { ok: false, message: "Trop de tentatives. Réessayez dans quelques minutes." };
@@ -33,6 +33,17 @@ export async function sendContact(_: FormState, form: FormData): Promise<FormSta
       `Nouveau message : ${parsed.data.subject ?? "contact"}`,
       { Nom: parsed.data.name, "E-mail": parsed.data.email, Sujet: parsed.data.subject, Message: parsed.data.message },
       parsed.data.email,
+    );
+    await sendVisitorMail(
+      parsed.data.email,
+      "Message bien reçu",
+      [
+        `Bonjour ${parsed.data.name},`,
+        "Merci pour votre message, je l'ai bien reçu. Je vous réponds en général **sous 24 h** (jours ouvrés, heure de Douala, GMT+1).",
+        `Pour une question urgente, vous pouvez aussi m'écrire sur [WhatsApp](${site.whatsapp}).`,
+        `En attendant, découvrez [mes réalisations](/portfolio) ou [mes articles](/blog).`,
+        `À très vite,\n${site.name}`,
+      ].join("\n\n"),
     );
     return { ok: true, message: "Merci, votre message a bien été envoyé. Je vous réponds rapidement." };
   } catch (e) {
@@ -121,6 +132,20 @@ export async function requestQuote(_: FormState, form: FormData): Promise<FormSt
       },
       request.email,
     );
+    await sendVisitorMail(
+      request.email,
+      "Votre demande de devis est bien reçue",
+      [
+        `Bonjour ${request.name},`,
+        `Merci pour votre demande de devis **${PLATFORMS[request.platform].label}**. Je l'étudie et je reviens vers vous **sous 48 h** avec mes questions ou une première estimation.`,
+        titles.length ? `Modules sélectionnés :\n${titles.map((t) => `- ${t}`).join("\n")}` : "",
+        "Pour gagner du temps, vous pouvez déjà me transmettre en réponse à cet e-mail vos maquettes, cahier des charges ou exemples d'applications qui vous inspirent.",
+        `Une question ? Écrivez-moi sur [WhatsApp](${site.whatsapp})${site.bookingUrl ? ` ou [réservez un appel](${site.bookingUrl})` : ""}.`,
+        `À très vite,\n${site.name}`,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    );
     return { ok: true, message: "Merci ! Votre demande de devis a bien été envoyée. Je reviens vers vous sous 48 h." };
   } catch (e) {
     console.error("[quote]", e);
@@ -135,10 +160,25 @@ export async function subscribeNewsletter(_: FormState, form: FormData): Promise
   if (!parsed.success) return { ok: false, message: "Adresse e-mail invalide.", errors: fieldErrors(parsed.error.issues) };
   try {
     if (await rateLimited("newsletter", 5, 60)) return RATE_MSG;
-    const { error } = await serviceClient()
+    const { data: inserted, error } = await serviceClient()
       .from("newsletter_subscribers")
-      .upsert({ email: parsed.data.email }, { onConflict: "email", ignoreDuplicates: true });
+      .upsert({ email: parsed.data.email }, { onConflict: "email", ignoreDuplicates: true })
+      .select("email");
     if (error) throw error;
+    // Bienvenue uniquement pour une nouvelle inscription
+    if (inserted?.length) {
+      await sendVisitorMail(
+        parsed.data.email,
+        "Bienvenue dans la newsletter",
+        [
+          "Bonjour,",
+          "Merci pour votre inscription ! Vous recevrez mes nouveaux articles et retours d'expérience sur le développement web, mobile et .NET, sans spam.",
+          "Pour commencer :\n- [Le blog](/blog)\n- [Mes réalisations](/portfolio)\n- [Composer un devis](/services)",
+          `À bientôt,\n${site.name}`,
+        ].join("\n\n"),
+        "newsletter",
+      );
+    }
     return { ok: true, message: "Merci pour votre inscription !" };
   } catch (e) {
     console.error("[newsletter]", e);

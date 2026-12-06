@@ -10,6 +10,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const [projects, posts] = await Promise.all([getProjects(), getPosts()]);
   const items: PaletteItem[] = [
     ...site.nav.map((n) => ({ label: n.label, href: n.href, group: "Pages" as const })),
+    { label: "Ma méthode de travail", href: "/methode", group: "Pages" },
     ...Object.entries(PLATFORMS).map(([k, p]) => ({ label: `Devis — ${p.label}`, href: `/services/${k}`, group: "Actions" as const })),
     { label: "M'écrire un e-mail", href: `mailto:${site.email}`, group: "Actions", hint: site.email },
     { label: "Discuter sur WhatsApp", href: site.whatsapp, group: "Actions" },

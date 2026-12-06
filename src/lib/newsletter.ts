@@ -55,10 +55,16 @@ export function markdownToEmailHtml(md: string) {
         const size = [0, 22, 18, 16][h[1].length];
         return `<h${h[1].length} style="font-size:${size}px;margin:24px 0 8px;color:#192730">${inline(h[2])}</h${h[1].length}>`;
       }
-      if (lines.every((l) => /^\s*[-*•]\s+/.test(l))) {
-        return `<ul style="padding-left:20px;margin:0 0 16px">${lines.map((l) => `<li style="margin:4px 0">${inline(l.replace(/^\s*[-*•]\s+/, ""))}</li>`).join("")}</ul>`;
-      }
-      return `<p style="margin:0 0 16px">${lines.map(inline).join("<br>")}</p>`;
+      // Paragraphe éventuellement suivi d'une liste « - » dans le même bloc
+      const isItem = (l: string) => /^\s*[-*•]\s+/.test(l);
+      const first = lines.findIndex(isItem);
+      const text = first === -1 ? lines : lines.slice(0, first);
+      const items = first === -1 ? [] : lines.slice(first);
+      const p = text.length ? `<p style="margin:0 0 ${items.length ? 6 : 16}px">${text.map(inline).join("<br>")}</p>` : "";
+      const ul = items.length
+        ? `<ul style="padding-left:20px;margin:0 0 16px">${items.map((l) => `<li style="margin:4px 0">${inline(l.replace(/^\s*[-*•]\s+/, ""))}</li>`).join("")}</ul>`
+        : "";
+      return p + ul;
     })
     .join("\n");
 }
@@ -71,9 +77,9 @@ export function markdownToText(md: string) {
     .replace(/^#{1,3}\s+/gm, "");
 }
 
-export function newsletterEmail(subject: string, body: string, email: string) {
-  const unsub = unsubscribeUrl(email);
-  const html = `<!doctype html><html lang="fr"><body style="margin:0;background:#f1f4f6">
+/** Gabarit d'e-mail aux couleurs du site (bandeau, carte blanche, pied de page). */
+export function brandedEmail(subject: string, body: string, footerHtml: string) {
+  return `<!doctype html><html lang="fr"><body style="margin:0;background:#f1f4f6">
 <div style="max-width:600px;margin:0 auto;padding:24px 16px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.6;color:#1f2a30">
   <div style="background:#192730;border-radius:12px 12px 0 0;padding:20px 24px">
     <a href="${site.url}" style="color:#fff;text-decoration:none;font-weight:700;font-size:18px">${esc(site.name)}</a>
@@ -83,11 +89,27 @@ export function newsletterEmail(subject: string, body: string, email: string) {
     <h1 style="font-size:24px;margin:0 0 20px;color:#192730">${esc(subject)}</h1>
     ${markdownToEmailHtml(body)}
   </div>
-  <p style="font-size:12px;color:#5b6770;text-align:center;margin-top:20px">
-    Vous recevez cet e-mail car vous êtes inscrit(e) à la newsletter de <a href="${site.url}" style="color:#5b6770">${esc(site.url.replace(/^https?:\/\//, ""))}</a>.<br>
-    <a href="${unsub}" style="color:#5b6770">Se désinscrire</a>
-  </p>
+  <p style="font-size:12px;color:#5b6770;text-align:center;margin-top:20px">${footerHtml}</p>
 </div></body></html>`;
+}
+
+const siteLink = () => `<a href="${site.url}" style="color:#5b6770">${esc(site.url.replace(/^https?:\/\//, ""))}</a>`;
+
+export function newsletterEmail(subject: string, body: string, email: string) {
+  const unsub = unsubscribeUrl(email);
+  const html = brandedEmail(
+    subject,
+    body,
+    `Vous recevez cet e-mail car vous êtes inscrit(e) à la newsletter de ${siteLink()}.<br><a href="${unsub}" style="color:#5b6770">Se désinscrire</a>`,
+  );
   const text = `${subject}\n\n${markdownToText(body)}\n\n—\nSe désinscrire : ${unsub}`;
   return { html, text, unsub };
+}
+
+/** E-mail transactionnel (accusé de réception…) : même gabarit, sans lien de désinscription. */
+export function transactionalEmail(subject: string, body: string) {
+  return {
+    html: brandedEmail(subject, body, `${esc(site.name)} · ${siteLink()} · ${esc(site.phone)}`),
+    text: `${subject}\n\n${markdownToText(body)}\n\n—\n${site.name} · ${site.url}`,
+  };
 }

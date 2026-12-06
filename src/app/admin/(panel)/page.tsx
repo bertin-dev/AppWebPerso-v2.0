@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   };
   const now = new Date();
   const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 12, 1)).toISOString();
-  const [projects, posts, pendingComments, newMessages, newQuotes, subscribers, lastMessages, lastQuotes, msgDates, quoteDates, topPosts] = await Promise.all([
+  const [projects, posts, pendingComments, newMessages, newQuotes, subscribers, lastMessages, lastQuotes, msgDates, quoteDates, topPosts, followUps] = await Promise.all([
     count("projects"),
     count("posts"),
     count("comments", ["status", "pending"]),
@@ -24,13 +24,20 @@ export default async function DashboardPage() {
     db.from("contact_messages").select("created_at").gte("created_at", since).neq("status", "spam"),
     db.from("quote_requests").select("created_at").gte("created_at", since).neq("status", "spam"),
     db.from("posts").select("title, slug, views").gt("views", 0).order("views", { ascending: false }).limit(8),
+    db
+      .from("quote_requests")
+      .select("id", { count: "exact", head: true })
+      .in("stage", ["to_quote", "sent", "negotiation"])
+      .lte("follow_up_on", new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Douala" }).format(now)),
   ]);
+  const dueFollowUps = followUps.error ? 0 : (followUps.count ?? 0);
   const dates = (r: { data: { created_at: string }[] | null }) => (r.data ?? []).map((x) => x.created_at);
 
   const tiles = [
     { label: "Commentaires à modérer", value: pendingComments, href: "/admin/commentaires", alert: pendingComments > 0 },
     { label: "Nouveaux messages", value: newMessages, href: "/admin/messages", alert: newMessages > 0 },
     { label: "Nouvelles demandes de devis", value: newQuotes, href: "/admin/devis", alert: newQuotes > 0 },
+    { label: "Relances de devis à faire", value: dueFollowUps, href: "/admin/devis", alert: dueFollowUps > 0 },
     { label: "Projets", value: projects, href: "/admin/projets" },
     { label: "Articles", value: posts, href: "/admin/articles" },
     { label: "Abonnés newsletter", value: subscribers, href: "/admin/newsletter" },

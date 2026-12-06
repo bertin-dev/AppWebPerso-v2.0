@@ -48,6 +48,14 @@ export function PostForm({ post, categories }: { post?: Post; categories: PostCa
           <input type="checkbox" name="published" defaultChecked={post?.published ?? false} className="size-4" />
           Publié
         </label>
+        {post?.newsletter_sent_at ? (
+          <span className="text-xs text-muted">Déjà envoyé aux abonnés de la newsletter.</span>
+        ) : (
+          <label className="flex items-center gap-2 text-sm" title="Envoyé une seule fois, si l'article est publié et que sa date de publication est passée.">
+            <input type="checkbox" name="notify" className="size-4" />
+            Envoyer aux abonnés de la newsletter
+          </label>
+        )}
         <SubmitButton>{post ? "Enregistrer" : "Créer l'article"}</SubmitButton>
       </div>
     </form>
