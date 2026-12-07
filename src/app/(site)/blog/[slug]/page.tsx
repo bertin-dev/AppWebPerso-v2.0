@@ -97,8 +97,12 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
           </div>
         }
         footer={<ShareBar url={`${site.url}/blog/${post.slug}`} title={post.title} />}
-        aside={<Comments postId={post.id} comments={comments} />}
       />
+
+      {/* Commentaires sur toute la largeur, sous l'article (et non dans la colonne de l'illustration) */}
+      <div className="px-1 md:px-4">
+        <Comments postId={post.id} comments={comments} />
+      </div>
 
       {related.length > 0 && (
         <section aria-labelledby="similaires" className="mt-14 px-1">
