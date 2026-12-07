@@ -10,6 +10,7 @@ import type {
   PostCategory,
   Project,
   PublicComment,
+  Testimonial,
   QuoteModule,
   QuoteModuleCategory,
   Service,
@@ -24,6 +25,8 @@ export const TAGS = {
   comments: "comments",
   home: "home",
   services: "services",
+  cv: "cv",
+  testimonials: "testimonials",
 } as const;
 
 /** Exécute une requête Supabase ; renvoie `fallback` si Supabase n'est pas configuré ou en erreur. */
@@ -71,15 +74,22 @@ function sortImages(p: Project): Project {
 }
 
 // --------------------------------------------------------------------- Blog
-const POST_LIST_FIELDS = "id, slug, title, excerpt, cover_path, keywords, category_id, published_at, created_at, updated_at, post_categories(id, name, slug)";
+const POST_LIST_FIELDS = "id, slug, title, excerpt, content, cover_path, keywords, category_id, published_at, created_at, updated_at, post_categories(id, name, slug)";
+
+/** Temps de lecture estimé (≈ 200 mots / minute). */
+export function readingMinutes(text: string) {
+  return Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 200));
+}
 
 export async function getPosts(categorySlug?: string): Promise<Post[]> {
   "use cache";
   cacheLife("days");
   cacheTag(TAGS.posts);
-  const posts = await run<Post[]>([], (db) =>
+  const rows = await run<Post[]>([], (db) =>
     db.from("posts").select(POST_LIST_FIELDS).order("published_at", { ascending: false }),
   );
+  // le contenu ne sert qu'au calcul du temps de lecture : on ne le renvoie pas
+  const posts = rows.map(({ content, ...p }) => ({ ...p, content: "", reading_minutes: readingMinutes(content ?? "") }));
   return categorySlug ? posts.filter((p) => p.post_categories?.slug === categorySlug) : posts;
 }
 
@@ -194,4 +204,15 @@ export async function getSolutions(): Promise<{ category: SolutionCategory; solu
     category,
     solutions: solutions.filter((s) => s.category_id === category.id),
   }));
+}
+
+// --------------------------------------------------------------- Témoignages
+/** Témoignages publiés (colonnes explicites : l'e-mail n'est pas lisible publiquement). */
+export async function getTestimonials(): Promise<Testimonial[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.testimonials);
+  return run<Testimonial[]>([], (db) =>
+    db.from("testimonials").select("id, author, role, company, project, content, rating, created_at").order("sort_order").order("created_at", { ascending: false }),
+  );
 }

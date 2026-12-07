@@ -92,6 +92,18 @@ Un projet Supabase gratuit est mis en pause après 7 jours sans activité. `verc
 - Définir `CRON_SECRET` dans les variables Vercel (Vercel l'envoie automatiquement au cron).
 - Vérifier dans Vercel → *Settings → Cron Jobs* (bouton *Run* pour tester) ; les crons ne tournent qu'en production.
 
+### Référencement (SEO)
+
+Déjà en place : URL canoniques, balises Open Graph / X avec images générées (`opengraph-image.tsx`), données structurées JSON-LD (Person, WebSite, ProfessionalService, BlogPosting, CreativeWork, FAQPage, BreadcrumbList), `sitemap.xml`, `robots.txt`, flux RSS (`/blog/rss.xml`), manifeste, `noindex` sur `/admin`, redirections 301 des anciennes URL PHP (pages et articles).
+
+Après la mise en ligne :
+
+1. Vérifier que `NEXT_PUBLIC_SITE_URL` contient le domaine définitif (`https://…`, sans `/` final) : il sert aux URL canoniques, au sitemap et aux images de partage.
+2. [Google Search Console](https://search.google.com/search-console) : la propriété de l'ancien site reste validée grâce à `public/google24ba9bad02c780b8.html`. Sinon, ajouter une propriété *Domaine* (enregistrement DNS) ou renseigner `GOOGLE_SITE_VERIFICATION`. Soumettre ensuite `https://<domaine>/sitemap.xml`.
+3. [Bing Webmaster Tools](https://www.bing.com/webmasters) : importer depuis Search Console ou renseigner `BING_SITE_VERIFICATION`.
+4. Tester une page avec le [test des résultats enrichis](https://search.google.com/test/rich-results) et un lien d'article avec l'[inspecteur de partage LinkedIn](https://www.linkedin.com/post-inspector/).
+5. Contrôler les performances (Core Web Vitals) avec [PageSpeed Insights](https://pagespeed.web.dev/).
+
 ## Sécurité
 
 - Toutes les tables ont la RLS activée : lecture publique du contenu publié seulement, écriture réservée aux administrateurs (`is_admin()`).

@@ -55,3 +55,7 @@ legacy/vendor/
 supabase/.temp/
 supabase/.branches/
 scripts/out/
+
+# CV et documents personnels
+docs/*.docx
+docs/*.pdf

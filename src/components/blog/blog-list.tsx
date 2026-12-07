@@ -2,20 +2,25 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArticleRow, type BlogItem } from "./article-row";
+import { ArticleRow, FeaturedArticle, type BlogItem } from "./article-row";
 
 const PER_PAGE = 5;
+const pageCls = "grid size-9 place-items-center rounded-lg border border-navy bg-[#282828] font-mono text-sm text-[#999] transition hover:border-brand/60 hover:text-white";
 const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 /** Liste paginée, filtrée par ?q= (recherche) et ?mois=AAAA-MM (archives). */
-export function BlogList({ posts, monthKeys }: { posts: BlogItem[]; monthKeys: Record<number, string> }) {
+export function BlogList({ posts, monthKeys, feature }: { posts: BlogItem[]; monthKeys: Record<number, string>; feature?: boolean }) {
   const sp = useSearchParams();
-  return <FilteredList posts={posts} monthKeys={monthKeys} q={sp.get("q") ?? ""} month={sp.get("mois") ?? ""} page={Number(sp.get("page")) || 1} />;
+  return <FilteredList posts={posts} monthKeys={monthKeys} feature={feature} q={sp.get("q") ?? ""} month={sp.get("mois") ?? ""} page={Number(sp.get("page")) || 1} />;
 }
 
-export function FilteredList({ posts, monthKeys, q = "", month = "", page = 1 }: { posts: BlogItem[]; monthKeys: Record<number, string>; q?: string; month?: string; page?: number }) {
+type ListProps = { posts: BlogItem[]; monthKeys: Record<number, string>; feature?: boolean; q?: string; month?: string; page?: number };
+
+export function FilteredList({ posts, monthKeys, feature, q = "", month = "", page = 1 }: ListProps) {
   const needle = norm(q.trim());
-  const filtered = posts.filter(
+  // Sans filtre, le dernier article est mis « à la une » au-dessus de la liste (page 1)
+  const featured = feature && !needle && !month && posts.length > 1 ? posts[0] : null;
+  const filtered = (featured ? posts.slice(1) : posts).filter(
     (p) =>
       (!month || monthKeys[p.id] === month) &&
       (!needle || norm([p.title, p.excerpt ?? "", p.category?.name ?? "", ...p.keywords].join(" ")).includes(needle)),
@@ -43,6 +48,8 @@ export function FilteredList({ posts, monthKeys, q = "", month = "", page = 1 }:
           </Link>
         </p>
       )}
+      {featured && current === 1 && <FeaturedArticle post={featured} />}
+      {featured && current === 1 && <h2 className="title-caps mb-4 text-xl text-muted">Articles précédents</h2>}
       {shown.length === 0 ? (
         <p className="py-16 text-center text-muted">Aucun article trouvé.</p>
       ) : (
@@ -53,25 +60,28 @@ export function FilteredList({ posts, monthKeys, q = "", month = "", page = 1 }:
         </div>
       )}
       {pages > 1 && (
-        <nav aria-label="Pagination" className="mt-6 flex justify-center">
-          <div className="bg-[#282828] px-2">
-            {Array.from({ length: pages }, (_, i) => i + 1).map((n) =>
-              n === current ? (
-                <span key={n} aria-current="page" className="inline-block h-[30px] w-[35px] text-center leading-[30px] text-white">
-                  {n}
-                </span>
-              ) : (
-                <Link key={n} href={link(n)} className="inline-block h-[30px] w-[35px] text-center leading-[30px] text-[#999] hover:text-brand-strong">
-                  {n}
-                </Link>
-              ),
-            )}
-            {current < pages && (
-              <Link href={link(current + 1)} title="Suivant" className="inline-block h-[30px] w-[35px] text-center leading-[30px] text-[#999] hover:text-brand-strong">
-                &gt;&gt;
+        <nav aria-label="Pagination" className="mt-8 flex items-center justify-center gap-1.5">
+          {current > 1 && (
+            <Link href={link(current - 1)} rel="prev" className={pageCls} aria-label="Page précédente">
+              ‹
+            </Link>
+          )}
+          {Array.from({ length: pages }, (_, i) => i + 1).map((n) =>
+            n === current ? (
+              <span key={n} aria-current="page" className={`${pageCls} border-brand bg-brand/20 text-white`}>
+                {n}
+              </span>
+            ) : (
+              <Link key={n} href={link(n)} className={pageCls}>
+                {n}
               </Link>
-            )}
-          </div>
+            ),
+          )}
+          {current < pages && (
+            <Link href={link(current + 1)} rel="next" className={pageCls} aria-label="Page suivante">
+              ›
+            </Link>
+          )}
         </nav>
       )}
     </>

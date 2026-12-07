@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { getPostCategories } from "@/lib/data";
 import { BlogIndex } from "@/components/blog-index";
@@ -11,7 +12,11 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps<"/blog/categorie/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const category = (await getPostCategories()).find((c) => c.slug === slug);
-  return { title: category ? `Blog — ${category.name}` : "Blog" };
+  if (!category) return { title: "Blog" };
+  return pageMetadata(`/blog/categorie/${slug}`, {
+    title: `Blog — ${category.name}`,
+    description: `Articles de la catégorie ${category.name} : astuces, retours d'expérience et tutoriels de développement par Bertin Mounok.`,
+  });
 }
 
 export default async function BlogCategoryPage({ params }: PageProps<"/blog/categorie/[slug]">) {

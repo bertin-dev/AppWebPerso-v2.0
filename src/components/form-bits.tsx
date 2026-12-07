@@ -27,7 +27,7 @@ export function FormMessage({ state }: { state: FormState }) {
   return (
     <p
       role={state.ok ? "status" : "alert"}
-      className={`rounded-lg px-3 py-2 text-sm ${state.ok ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}
+      className={`animate-pop rounded-lg border px-3.5 py-2.5 text-sm ${state.ok ? "border-success/30 bg-success/10 text-success" : "border-danger/30 bg-danger/10 text-danger"}`}
     >
       {state.message}
     </p>
@@ -62,6 +62,22 @@ export function Field({
           {error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Confirmation après envoi d'un formulaire : coche animée + message. */
+export function SuccessPanel({ title, message, children }: { title: string; message?: string; children?: React.ReactNode }) {
+  return (
+    <div role="status" className="card bg-grid px-6 py-14 text-center">
+      <span className="animate-pop mx-auto grid size-16 place-items-center rounded-full border border-success/40 bg-success/15 text-success shadow-[0_0_40px_-8px_rgb(74_222_128/0.7)]">
+        <svg viewBox="0 0 24 24" className="size-8" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M5 12.5 10 17l9-10" pathLength={1} strokeDasharray={1} className="[animation:draw_0.6s_0.25s_var(--ease-out)_both]" />
+        </svg>
+      </span>
+      <p className="title-caps mt-6 text-2xl">{title}</p>
+      {message && <p className="mx-auto mt-2 max-w-md text-muted">{message}</p>}
+      {children && <div className="mt-8 flex flex-wrap justify-center gap-3">{children}</div>}
     </div>
   );
 }

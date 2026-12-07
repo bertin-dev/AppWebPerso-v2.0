@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { headers } from "next/headers";
 import { Resend } from "resend";
 import { HONEYPOT } from "./form-state";
+import { newsletterEmail, newsletterSecretConfigured, transactionalEmail } from "./newsletter";
 import { serviceClient } from "./supabase/service";
 
 export type { FormState } from "./form-state";
@@ -70,6 +71,32 @@ export async function notifyOwner(subject: string, fields: Record<string, string
     });
   } catch (e) {
     console.error("[mail]", e);
+  }
+}
+
+/**
+ * Envoie un e-mail au visiteur (accusé de réception, bienvenue). Sans Resend configuré, ne fait rien.
+ * Volontairement, on ne recopie jamais le texte libre saisi par le visiteur : le formulaire ne doit
+ * pas pouvoir servir à envoyer du contenu arbitraire à une adresse tierce.
+ */
+export async function sendVisitorMail(to: string, subject: string, body: string, kind: "transactional" | "newsletter" = "transactional") {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!apiKey || !from) return;
+  if (kind === "newsletter" && !newsletterSecretConfigured()) return;
+  try {
+    const mail = kind === "newsletter" ? newsletterEmail(subject, body, to) : transactionalEmail(subject, body);
+    await new Resend(apiKey).emails.send({
+      from,
+      to,
+      subject,
+      html: mail.html,
+      text: mail.text,
+      replyTo: process.env.CONTACT_TO_EMAIL || undefined,
+      headers: "unsub" in mail ? { "List-Unsubscribe": `<${mail.unsub}>` } : undefined,
+    });
+  } catch (e) {
+    console.error("[mail:visitor]", e);
   }
 }
 

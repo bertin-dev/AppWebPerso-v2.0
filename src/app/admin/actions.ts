@@ -6,7 +6,10 @@ import { bool, lines, num, requireAdmin, slugify, str } from "@/lib/admin";
 import { TAGS } from "@/lib/data";
 import type { FormState } from "@/lib/form-state";
 import { isPlatform } from "@/lib/site";
+import { createClient } from "@supabase/supabase-js";
 import { sessionClient } from "@/lib/supabase/server";
+import { newsletterEmail, newsletterSecretConfigured } from "@/lib/newsletter";
+import { Resend } from "resend";
 
 type Db = Awaited<ReturnType<typeof requireAdmin>>["db"];
 
@@ -16,6 +19,19 @@ function fail(error: { message: string } | null, context: string): void {
     throw new Error(`${context} : ${error.message}`);
   }
 }
+
+/** Slug libre dans la table : ajoute -2, -3… si un autre enregistrement l'utilise déjà. */
+async function uniqueSlug(db: Db, table: "projects" | "posts", wanted: string, id: number | null) {
+  const base = wanted || "sans-titre";
+  const { data } = await db.from(table).select("id, slug").like("slug", `${base}%`);
+  const taken = new Set((data ?? []).filter((r) => r.id !== id).map((r) => r.slug));
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  return slug;
+}
+
+/** Champ datetime-local (sans fuseau) interprété à l'heure de Douala (UTC+1). */
+const douala = (v: string | null) => (v && !/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? `${v}+01:00` : v);
 
 // ------------------------------------------------------------------- Auth
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
@@ -40,6 +56,30 @@ export async function signOut() {
   redirect("/admin/login");
 }
 
+/** Change le mot de passe du compte connecté, après vérification de l'actuel. */
+export async function changePassword(_: FormState, form: FormData): Promise<FormState> {
+  const { db, email } = await requireAdmin();
+  const current = str(form, "current");
+  const next = str(form, "password");
+  const confirm = str(form, "confirm");
+  if (!email || !current) return { ok: false, message: "Saisissez votre mot de passe actuel." };
+  if (!next || next.length < 12) return { ok: false, message: "Le nouveau mot de passe doit contenir au moins 12 caractères." };
+  if (next !== confirm) return { ok: false, message: "Les deux mots de passe ne correspondent pas." };
+  if (next === current) return { ok: false, message: "Choisissez un mot de passe différent de l'actuel." };
+
+  // Vérifie l'ancien mot de passe sans toucher aux cookies de session
+  const check = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error: wrong } = await check.auth.signInWithPassword({ email, password: current });
+  if (wrong) return { ok: false, message: "Mot de passe actuel incorrect." };
+  await check.auth.signOut();
+
+  const { error } = await db.auth.updateUser({ password: next });
+  if (error) return { ok: false, message: `Échec : ${error.message}` };
+  return { ok: true, message: "Mot de passe modifié. Utilisez-le à votre prochaine connexion." };
+}
+
 // ---------------------------------------------------------------- Projets
 export async function saveProject(form: FormData) {
   const { db } = await requireAdmin();
@@ -49,7 +89,7 @@ export async function saveProject(form: FormData) {
   if (!isPlatform(platform)) throw new Error("Plateforme invalide");
   const row = {
     title,
-    slug: slugify(str(form, "slug") ?? title),
+    slug: await uniqueSlug(db, "projects", slugify(str(form, "slug") ?? title), id),
     kind: str(form, "kind") === "entreprise" ? "entreprise" : "freelance",
     platform,
     started_on: str(form, "started_on"),
@@ -74,6 +114,11 @@ export async function saveProject(form: FormData) {
     source_url: str(form, "source_url"),
     published: bool(form, "published"),
     sort_order: num(form, "sort_order") ?? 0,
+    challenge: str(form, "challenge"),
+    solution: str(form, "solution"),
+    results: str(form, "results"),
+    seo_title: str(form, "seo_title"),
+    seo_description: str(form, "seo_description"),
   };
   let projectId = id;
   if (id) {
@@ -125,6 +170,13 @@ export async function deleteProjectImage(form: FormData) {
   updateTag(TAGS.projects);
 }
 
+export async function saveProjectImageAlt(form: FormData) {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("project_images").update({ alt: str(form, "alt") }).eq("id", num(form, "id"));
+  fail(error, "Texte alternatif");
+  updateTag(TAGS.projects);
+}
+
 export async function moveProjectImage(form: FormData) {
   const { db } = await requireAdmin();
   const id = num(form, "id");
@@ -159,7 +211,7 @@ export async function savePost(form: FormData) {
   const published = bool(form, "published");
   const row = {
     title,
-    slug: slugify(str(form, "slug") ?? title),
+    slug: await uniqueSlug(db, "posts", slugify(str(form, "slug") ?? title), id),
     excerpt: str(form, "excerpt"),
     content: str(form, "content") ?? "",
     cover_path: str(form, "cover_path"),
@@ -169,7 +221,7 @@ export async function savePost(form: FormData) {
       .filter(Boolean),
     category_id: num(form, "category_id"),
     published,
-    published_at: str(form, "published_at") ?? (published ? new Date().toISOString() : null),
+    published_at: douala(str(form, "published_at")) ?? (published ? new Date().toISOString() : null),
   };
   let postId = id;
   if (id) {
@@ -181,7 +233,9 @@ export async function savePost(form: FormData) {
     postId = data!.id;
   }
   updateTag(TAGS.posts);
-  redirect(`/admin/articles/${postId}?ok=1`);
+  const notify = bool(form, "notify");
+  const announced = notify ? await announcePost(db, postId!) : null;
+  redirect(`/admin/articles/${postId}?ok=1${notify ? `&nl=${announced ?? "non"}` : ""}`);
 }
 
 export async function deletePost(form: FormData) {
@@ -277,6 +331,31 @@ export async function setInboxStatus(form: FormData) {
   fail(error, "Statut");
 }
 
+/** Étapes commerciales d'une demande de devis (migration 20261206000000_quote_pipeline.sql). */
+const QUOTE_STAGES = ["to_quote", "sent", "negotiation", "won", "lost"] as const;
+
+export async function saveQuoteTracking(form: FormData) {
+  const { db } = await requireAdmin();
+  const id = num(form, "id");
+  const stage = str(form, "stage") as (typeof QUOTE_STAGES)[number];
+  if (!id || !QUOTE_STAGES.includes(stage)) throw new Error("Paramètres invalides");
+  const amount = num(form, "amount");
+  const followUp = str(form, "follow_up_on");
+  const { data: before } = await db.from("quote_requests").select("stage").eq("id", id).maybeSingle();
+  const { error } = await db
+    .from("quote_requests")
+    .update({
+      stage,
+      amount: amount == null ? null : Math.max(0, Math.round(amount)),
+      // plus de relance une fois le devis gagné ou perdu
+      follow_up_on: stage === "won" || stage === "lost" ? null : /^\d{4}-\d{2}-\d{2}$/.test(followUp ?? "") ? followUp : null,
+      notes: str(form, "notes"),
+      ...(before?.stage !== stage ? { stage_updated_at: new Date().toISOString() } : {}),
+    })
+    .eq("id", id);
+  fail(error, "Suivi du devis");
+}
+
 export async function deleteInboxItem(form: FormData) {
   const { db } = await requireAdmin();
   const table = INBOX_TABLES[str(form, "box") as keyof typeof INBOX_TABLES];
@@ -289,6 +368,108 @@ export async function deleteSubscriber(form: FormData) {
   const { db } = await requireAdmin();
   const { error } = await db.from("newsletter_subscribers").delete().eq("id", num(form, "id"));
   fail(error, "Désinscription");
+}
+
+/**
+ * Envoie une campagne à tous les abonnés (ou seulement à l'admin en mode test),
+ * par lots de 100 via l'API batch de Resend, puis l'enregistre dans l'historique.
+ */
+export async function sendNewsletter(_: FormState, form: FormData): Promise<FormState> {
+  const { db, email: adminEmail } = await requireAdmin();
+  const subject = str(form, "subject");
+  const body = str(form, "body");
+  const test = bool(form, "test");
+  if (!subject || !body) return { ok: false, message: "Sujet et contenu requis." };
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!apiKey || !from) return { ok: false, message: "RESEND_API_KEY et MAIL_FROM doivent être définis (variables d'environnement)." };
+  if (!newsletterSecretConfigured()) return { ok: false, message: "Définissez NEWSLETTER_SECRET (signature des liens de désinscription)." };
+
+  let recipients: string[];
+  if (test) {
+    const to = adminEmail ?? process.env.CONTACT_TO_EMAIL;
+    if (!to) return { ok: false, message: "Aucune adresse pour l'envoi de test." };
+    recipients = [to];
+  } else {
+    const { data, error } = await db.from("newsletter_subscribers").select("email");
+    if (error) return { ok: false, message: `Lecture des abonnés : ${error.message}` };
+    recipients = [...new Set((data ?? []).map((r) => String(r.email).toLowerCase()))];
+    if (recipients.length === 0) return { ok: false, message: "Aucun abonné." };
+  }
+
+  const { sent, failed } = await deliver(recipients, test ? `[TEST] ${subject}` : subject, body, apiKey, from);
+
+  if (test) {
+    return failed
+      ? { ok: false, message: "Échec de l'envoi de test (voir les journaux)." }
+      : { ok: true, message: `E-mail de test envoyé à ${recipients[0]}.` };
+  }
+  const { error } = await db.from("newsletter_campaigns").insert({ subject, body, recipients: sent, failed });
+  if (error) console.error("[newsletter:history]", error.message);
+  return failed
+    ? { ok: sent > 0, message: `${sent} envoi(s) réussi(s), ${failed} échec(s).` }
+    : { ok: true, message: `Newsletter envoyée à ${sent} abonné(s).` };
+}
+
+/** Envoi par lots de 100 (API batch de Resend), avec lien de désinscription personnel. */
+async function deliver(recipients: string[], subject: string, body: string, apiKey: string, from: string) {
+  const resend = new Resend(apiKey);
+  let sent = 0;
+  let failed = 0;
+  for (let i = 0; i < recipients.length; i += 100) {
+    const chunk = recipients.slice(i, i + 100);
+    const { data, error } = await resend.batch.send(
+      chunk.map((to) => {
+        const { html, text, unsub } = newsletterEmail(subject, body, to);
+        return {
+          from,
+          to,
+          subject,
+          html,
+          text,
+          headers: { "List-Unsubscribe": `<${unsub}>` },
+        };
+      }),
+    );
+    if (error) {
+      console.error("[newsletter:send]", error);
+      failed += chunk.length;
+    } else {
+      sent += data?.data?.length ?? chunk.length;
+    }
+  }
+  return { sent, failed };
+}
+
+/** Annonce un article publié à tous les abonnés (une seule fois par article). Renvoie le nombre d'envois. */
+async function announcePost(db: Db, postId: number): Promise<number | null> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM;
+  if (!apiKey || !from || !newsletterSecretConfigured()) return null;
+  const { data: post } = await db
+    .from("posts")
+    .select("title, slug, excerpt, published, published_at, newsletter_sent_at")
+    .eq("id", postId)
+    .maybeSingle();
+  // déjà envoyé, non publié, ou programmé dans le futur : on n'envoie pas
+  if (!post?.published || post.newsletter_sent_at || (post.published_at && new Date(post.published_at) > new Date())) return null;
+  const { data: subs } = await db.from("newsletter_subscribers").select("email");
+  const recipients = [...new Set((subs ?? []).map((r) => String(r.email).toLowerCase()))];
+  if (!recipients.length) return 0;
+  // on marque d'abord : un double clic ne doit pas provoquer un double envoi
+  const { data: claimed } = await db
+    .from("posts")
+    .update({ newsletter_sent_at: new Date().toISOString() })
+    .eq("id", postId)
+    .is("newsletter_sent_at", null)
+    .select("id");
+  if (!claimed?.length) return null;
+  const subject = `Nouvel article : ${post.title}`;
+  const body = [post.excerpt ?? "Un nouvel article vient d'être publié sur le blog.", `[Lire l'article →](/blog/${post.slug})`].join("\n\n");
+  const { sent, failed } = await deliver(recipients, subject, body, apiKey, from);
+  const { error } = await db.from("newsletter_campaigns").insert({ subject, body, recipients: sent, failed });
+  if (error) console.error("[newsletter:history]", error.message);
+  return sent;
 }
 
 // ------------------------------------------------- Accueil : médias, agenda
@@ -324,8 +505,6 @@ export async function deleteMedia(form: FormData) {
 export async function saveAgenda(form: FormData) {
   const { db } = await requireAdmin();
   const id = num(form, "id");
-  // les champs datetime-local n'ont pas de fuseau : on les interprète à l'heure de Douala (UTC+1)
-  const douala = (v: string | null) => (v && !/[zZ]|[+-]\d\d:?\d\d$/.test(v) ? `${v}+01:00` : v);
   const row = { label: str(form, "label") ?? "", starts_at: douala(str(form, "starts_at")), ends_at: douala(str(form, "ends_at")) };
   const { error } = id ? await db.from("agenda_items").update(row).eq("id", id) : await db.from("agenda_items").insert(row);
   fail(error, "Agenda");
@@ -407,4 +586,226 @@ export async function deleteModule(form: FormData) {
     await db.from("quote_modules").update({ active: false }).eq("id", num(form, "id"));
   }
   updateTag(TAGS.services);
+}
+
+// ------------------------------------------------------------------- CV
+/** Liste saisie « a, b, c » → tableau. */
+function list(form: FormData, key: string): string[] {
+  return (str(form, key) ?? "")
+    .split(/[,;\n]/)
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+type CvTable = "experiences" | "missions" | "skill_groups" | "skills" | "education" | "certifications";
+
+async function upsertCv(db: Db, table: CvTable, id: number | null, row: Record<string, unknown>) {
+  const { error } = id ? await db.from(table).update(row).eq("id", id) : await db.from(table).insert(row);
+  fail(error, `Enregistrement (${table})`);
+  updateTag(TAGS.cv);
+}
+
+async function deleteCv(db: Db, table: CvTable, id: number | null) {
+  const { error } = await db.from(table).delete().eq("id", id);
+  fail(error, `Suppression (${table})`);
+  updateTag(TAGS.cv);
+}
+
+export async function saveProfile(form: FormData) {
+  const { db } = await requireAdmin();
+  const languages = (str(form, "languages") ?? "")
+    .split(/\r?\n/)
+    .map((l) => l.split(":").map((v) => v.trim()))
+    .filter(([name]) => name)
+    .map(([name, level]) => ({ name, level: level ?? "" }));
+  const { error } = await db.from("profile").upsert({
+    id: 1,
+    full_name: str(form, "full_name") ?? "",
+    headline: str(form, "headline") ?? "",
+    years_experience: num(form, "years_experience") ?? 0,
+    summary: str(form, "summary") ?? "",
+    languages,
+    award_label: str(form, "award_label"),
+    award_year: str(form, "award_year"),
+    award_project: str(form, "award_project"),
+    available: bool(form, "available"),
+    client_countries: list(form, "client_countries"),
+  });
+  fail(error, "Profil");
+  updateTag(TAGS.cv);
+}
+
+export async function saveExperience(form: FormData) {
+  const { db } = await requireAdmin();
+  const start = str(form, "started_on"); // AAAA-MM
+  await upsertCv(db, "experiences", num(form, "id"), {
+    role: str(form, "role") ?? "",
+    company: str(form, "company") ?? "",
+    place: str(form, "place"),
+    period: str(form, "period") ?? "",
+    started_on: start ? `${start}-01` : null,
+    summary: str(form, "summary"),
+    stack: list(form, "stack"),
+    url: str(form, "url"),
+    sort_order: num(form, "sort_order") ?? 0,
+    published: bool(form, "published"),
+  });
+}
+
+export async function deleteExperience(form: FormData) {
+  const { db } = await requireAdmin();
+  await deleteCv(db, "experiences", num(form, "id"));
+}
+
+export async function saveMission(form: FormData) {
+  const { db } = await requireAdmin();
+  await upsertCv(db, "missions", num(form, "id"), {
+    experience_id: num(form, "experience_id"),
+    name: str(form, "name") ?? "",
+    role: str(form, "role"),
+    period: str(form, "period"),
+    location: str(form, "location"),
+    text: str(form, "text") ?? "",
+    stack: list(form, "stack"),
+    platforms: list(form, "platforms"),
+    achievements: lines(str(form, "achievements")),
+    url: str(form, "url"),
+    outcome: str(form, "outcome"),
+    badge: str(form, "badge"),
+    sort_order: num(form, "sort_order") ?? 0,
+    published: bool(form, "published"),
+  });
+}
+
+export async function deleteMission(form: FormData) {
+  const { db } = await requireAdmin();
+  await deleteCv(db, "missions", num(form, "id"));
+}
+
+export async function saveSkillGroup(form: FormData) {
+  const { db } = await requireAdmin();
+  const kind = str(form, "kind");
+  await upsertCv(db, "skill_groups", num(form, "id"), {
+    title: str(form, "title") ?? "",
+    kind: kind === "tools" || kind === "badges" ? kind : "stack",
+    sort_order: num(form, "sort_order") ?? 0,
+  });
+}
+
+export async function deleteSkillGroup(form: FormData) {
+  const { db } = await requireAdmin();
+  await deleteCv(db, "skill_groups", num(form, "id"));
+}
+
+/** Récupère le logo d'une marque sur simpleicons.org (tracé SVG + couleur). */
+async function fetchSimpleIcon(slug: string): Promise<{ path: string; hex: string } | null> {
+  try {
+    const res = await fetch(`https://cdn.simpleicons.org/${encodeURIComponent(slug)}`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const svg = await res.text();
+    const path = svg.match(/<path[^>]*\sd="([^"]+)"/)?.[1];
+    const hex = svg.match(/fill="#([0-9a-fA-F]{6})"/)?.[1];
+    return path ? { path, hex: hex ?? "192730" } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSkill(form: FormData) {
+  const { db } = await requireAdmin();
+  const id = num(form, "id");
+  const si = str(form, "si")?.toLowerCase().replace(/[^a-z0-9]/g, "") || null;
+  let icon: { icon_svg: string | null; icon_hex: string | null } = { icon_svg: null, icon_hex: null };
+  if (si) {
+    // Ne retélécharge le logo que si l'identifiant a changé
+    const { data: before } = id ? await db.from("skills").select("si, icon_svg, icon_hex").eq("id", id).maybeSingle() : { data: null };
+    if (before?.si === si && before.icon_svg) icon = { icon_svg: before.icon_svg, icon_hex: before.icon_hex };
+    else {
+      const found = await fetchSimpleIcon(si);
+      if (found) icon = { icon_svg: found.path, icon_hex: found.hex };
+    }
+  }
+  await upsertCv(db, "skills", id, {
+    group_id: num(form, "group_id"),
+    name: str(form, "name") ?? "",
+    note: str(form, "note"),
+    si,
+    ...icon,
+    icon_path: str(form, "icon_path"),
+    sort_order: num(form, "sort_order") ?? 0,
+  });
+}
+
+export async function deleteSkill(form: FormData) {
+  const { db } = await requireAdmin();
+  await deleteCv(db, "skills", num(form, "id"));
+}
+
+export async function saveEducation(form: FormData) {
+  const { db } = await requireAdmin();
+  await upsertCv(db, "education", num(form, "id"), {
+    years: str(form, "years") ?? "",
+    title: str(form, "title") ?? "",
+    school: str(form, "school") ?? "",
+    note: str(form, "note"),
+    sort_order: num(form, "sort_order") ?? 0,
+  });
+}
+
+export async function deleteEducation(form: FormData) {
+  const { db } = await requireAdmin();
+  await deleteCv(db, "education", num(form, "id"));
+}
+
+export async function saveCertification(form: FormData) {
+  const { db } = await requireAdmin();
+  await upsertCv(db, "certifications", num(form, "id"), {
+    title: str(form, "title") ?? "",
+    issuer: str(form, "issuer") ?? "",
+    year: str(form, "year"),
+    text: str(form, "text"),
+    url: str(form, "url"),
+    sort_order: num(form, "sort_order") ?? 0,
+  });
+}
+
+export async function deleteCertification(form: FormData) {
+  const { db } = await requireAdmin();
+  await deleteCv(db, "certifications", num(form, "id"));
+}
+
+/** Image personnalisée d'une compétence (logo absent de simple-icons). */
+export async function setSkillIcon(skillId: number, paths: string[]) {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("skills").update({ icon_path: paths[0] ?? null }).eq("id", skillId);
+  fail(error, "Logo de la compétence");
+  updateTag(TAGS.cv);
+}
+
+// ------------------------------------------------------------ Témoignages
+export async function saveTestimonial(form: FormData) {
+  const { db } = await requireAdmin();
+  const id = num(form, "id");
+  const rating = Math.min(5, Math.max(1, num(form, "rating") ?? 5));
+  const row = {
+    author: str(form, "author") ?? "",
+    role: str(form, "role"),
+    company: str(form, "company"),
+    project: str(form, "project"),
+    content: str(form, "content") ?? "",
+    rating,
+    email: str(form, "email"),
+    published: bool(form, "published"),
+    sort_order: num(form, "sort_order") ?? 0,
+  };
+  const { error } = id ? await db.from("testimonials").update(row).eq("id", id) : await db.from("testimonials").insert(row);
+  fail(error, "Témoignage");
+  updateTag(TAGS.testimonials);
+}
+
+export async function deleteTestimonial(form: FormData) {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("testimonials").delete().eq("id", num(form, "id"));
+  fail(error, "Suppression du témoignage");
+  updateTag(TAGS.testimonials);
 }

@@ -1,0 +1,56 @@
+import type { MissionDetail } from "@/content/profile";
+import { IconArrowUpRight, IconCheck, IconMapPin } from "./icons";
+
+/** Fiche projet issue du CV : rôle, réalisations (dépliables), résultat, technologies et lien. */
+export function MissionCard({ m, compact = false, className = "", style }: { m: MissionDetail; compact?: boolean; className?: string; style?: React.CSSProperties }) {
+  const meta = [m.location, m.platforms?.join(" / ")].filter(Boolean).join(" · ");
+  return (
+    <article className={`flex flex-col ${className}`} style={style}>
+      <div className="flex items-start justify-between gap-3">
+        <h3 className={compact ? "font-bold text-white [font-variant:small-caps]" : "title-caps text-xl"}>{m.name}</h3>
+        {m.period && <span className="shrink-0 font-mono text-[11px] text-muted">{m.period}</span>}
+      </div>
+      {meta && (
+        <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted">
+          {m.location && <IconMapPin className="size-3.5 text-brand" />} {meta}
+        </p>
+      )}
+      {m.role && <p className="mt-1 text-xs text-brand-strong">{m.role}</p>}
+      {m.badge && <p className="mt-3 w-fit rounded-full border border-[#ff7900]/40 bg-[#ff7900]/10 px-2.5 py-0.5 text-xs text-[#ffb067]">🏆 {m.badge}</p>}
+      <p className="mt-3 text-sm text-text/80">{m.text}</p>
+
+      {m.achievements && m.achievements.length > 0 && (
+        <details className="group/d mt-3 text-sm">
+          <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-xs text-brand transition hover:text-brand-strong [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="transition group-open/d:rotate-90">›</span>
+            Réalisations ({m.achievements.length})
+          </summary>
+          <ul className="mt-2 grid gap-1.5">
+            {m.achievements.map((a) => (
+              <li key={a} className="flex gap-2 text-text/75">
+                <IconCheck className="mt-0.5 size-3.5 shrink-0 text-success" />
+                {a}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {m.outcome && <p className="mt-3 border-l-2 border-success/60 pl-2 text-xs text-text/70">{m.outcome}</p>}
+
+      <div className="mt-auto pt-4">
+        <ul className="flex flex-wrap gap-1.5" aria-label="Technologies">
+          {m.stack.map((t) => (
+            <li key={t} className="rounded-md border border-navy bg-black/25 px-2 py-0.5 font-mono text-[11px] text-brand-strong">
+              {t}
+            </li>
+          ))}
+        </ul>
+        {m.url && (
+          <a href={m.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs text-brand transition hover:text-brand-strong">
+            {new URL(m.url).hostname.replace(/^www\./, "")} <IconArrowUpRight className="size-3.5" />
+          </a>
+        )}
+      </div>
+    </article>
+  );
+}

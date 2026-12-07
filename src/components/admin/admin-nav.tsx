@@ -10,9 +10,12 @@ const LINKS = [
   { href: "/admin/commentaires", label: "Commentaires" },
   { href: "/admin/messages", label: "Messages" },
   { href: "/admin/devis", label: "Demandes de devis" },
+  { href: "/admin/cv", label: "CV & compétences" },
+  { href: "/admin/temoignages", label: "Témoignages" },
   { href: "/admin/accueil", label: "Accueil & à propos" },
   { href: "/admin/catalogue", label: "Services & catalogue" },
   { href: "/admin/newsletter", label: "Newsletter" },
+  { href: "/admin/compte", label: "Mon compte" },
 ];
 
 export function AdminNav() {

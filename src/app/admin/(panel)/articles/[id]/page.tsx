@@ -13,7 +13,7 @@ import { AdminTitle, Saved } from "@/components/admin/ui";
 export default async function EditPostPage({ params, searchParams }: PageProps<"/admin/articles/[id]">) {
   const { db } = await requireAdmin();
   const id = Number((await params).id);
-  const { ok } = await searchParams;
+  const { ok, nl } = await searchParams;
   const [{ data }, { data: categories }] = await Promise.all([
     db.from("posts").select("*").eq("id", id).maybeSingle(),
     db.from("post_categories").select("id, name, slug").order("name"),
@@ -34,6 +34,15 @@ export default async function EditPostPage({ params, searchParams }: PageProps<"
         )}
       </AdminTitle>
       <Saved show={ok === "1"} />
+      {typeof nl === "string" && (
+        <p role="status" className="mb-6 rounded-lg bg-brand/10 px-3 py-2 text-sm text-brand-strong">
+          {nl === "non"
+            ? "Pas d'envoi aux abonnés : article non publié, programmé plus tard, déjà envoyé, ou e-mail non configuré (Resend, NEWSLETTER_SECRET)."
+            : nl === "0"
+              ? "Aucun abonné à prévenir."
+              : `Article envoyé à ${nl} abonné(s) de la newsletter.`}
+        </p>
+      )}
 
       <section className="card mb-6 flex flex-wrap items-center gap-5 p-5">
         <div className="relative aspect-[16/9] w-56 overflow-hidden rounded-lg bg-surface-2">

@@ -16,11 +16,13 @@ export function ImageUploader({
   folder,
   multiple = false,
   label = "Ajouter des images",
+  hint = true,
   onUploaded,
 }: {
   folder: string;
   multiple?: boolean;
   label?: string;
+  hint?: boolean;
   onUploaded: (paths: string[]) => Promise<void>;
 }) {
   const router = useRouter();
@@ -68,7 +70,7 @@ export function ImageUploader({
           }}
         />
       </label>
-      <p className="mt-1 text-xs text-muted">JPEG, PNG, WebP, GIF ou SVG — 5 Mo maximum par image.</p>
+      {hint && <p className="mt-1 text-xs text-muted">JPEG, PNG, WebP, GIF ou SVG — 5 Mo maximum par image.</p>}
       {error && <p className="field-error">{error}</p>}
     </div>
   );

@@ -60,6 +60,32 @@ export function ProjectForm({ project }: { project?: Project }) {
         </Field>
       </div>
 
+      <div className="card grid gap-4 p-5">
+        <div>
+          <h2 className="font-semibold">Étude de cas</h2>
+          <p className="text-xs text-muted">Facultatif : affichée en haut de la page du projet si au moins un champ est rempli.</p>
+        </div>
+        <Field label="Le défi" hint="Le contexte et le problème du client.">
+          <textarea name="challenge" rows={3} defaultValue={project?.challenge ?? ""} className="input" />
+        </Field>
+        <Field label="La solution" hint="Ce qui a été conçu et mis en place.">
+          <textarea name="solution" rows={3} defaultValue={project?.solution ?? ""} className="input" />
+        </Field>
+        <Field label="Les résultats" hint="Un résultat par ligne, chiffré si possible : « -40 % de temps de saisie », « 3 entreprises équipées »…">
+          <textarea name="results" rows={4} defaultValue={project?.results ?? ""} className="input" />
+        </Field>
+      </div>
+
+      <div className="card grid gap-4 p-5 md:grid-cols-2">
+        <h2 className="font-semibold md:col-span-2">Référencement (Google)</h2>
+        <Field label="Titre SEO" hint="≈ 60 caractères. Vide = titre du projet.">
+          <input name="seo_title" maxLength={70} defaultValue={project?.seo_title ?? ""} className="input" />
+        </Field>
+        <Field label="Description SEO" hint="≈ 155 caractères. Vide = début de la description.">
+          <textarea name="seo_description" maxLength={170} rows={2} defaultValue={project?.seo_description ?? ""} className="input" />
+        </Field>
+      </div>
+
       <div className="card grid gap-4 p-5 md:grid-cols-2">
         <h2 className="font-semibold md:col-span-2">Fiche technique</h2>
         {TEXT_FIELDS.map(([key, label, hint]) => (
