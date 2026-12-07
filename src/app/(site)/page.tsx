@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getCv, type Profile } from "@/lib/cv";
 import { hasLogo, TechLogo } from "@/components/tech-logo";
+import { CountUp } from "@/components/count-up";
 import { getAgenda, getMedia, getOngoingProjects, getPosts, getProjects, getTestimonials } from "@/lib/data";
 import { TestimonialCard } from "@/components/testimonial-card";
 import { PLATFORMS, site, type Platform } from "@/lib/site";
@@ -59,6 +60,12 @@ export default async function HomePage() {
   const quotes = media.filter((m) => m.placement === "bottom");
   const values = media.filter((m) => m.placement === "footer");
   const years = profile.yearsExperience;
+  // Projets livrés : portfolio + missions du CV, sans compter deux fois le même nom
+  const delivered = new Set(
+    [...projects.map((p) => p.title), ...cv.missions.map((m) => m.name), ...experiences.flatMap((e) => (e.missions ?? []).map((m) => m.name))].map(
+      (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
+    ),
+  ).size;
   const seen = new Set<string>();
   const logos = [...skillGroups.flatMap((g) => g.skills), ...tools].filter((s) => {
     const key = s.si ?? s.icon ?? s.name;
@@ -123,14 +130,13 @@ export default async function HomePage() {
             <dl className="animate-in mt-12 grid max-w-lg grid-cols-3 divide-x divide-navy/80 rounded-xl border border-navy/80 bg-[var(--glass)] backdrop-blur" style={{ "--i": 5 } as React.CSSProperties}>
               {[
                 [years, "+", "ans d'expérience"],
-                [Math.max(projects.length, 20), "+", "projets livrés"],
+                [delivered, "+", "projets livrés"],
                 [clientCountries.length, "", "pays clients"],
               ].map(([value, suffix, label]) => (
                 <div key={label} className="px-4 py-4 text-center">
                   <dt className="sr-only">{label}</dt>
                   <dd className="text-3xl font-bold text-white">
-                    <span className="sr-only">{value}</span>
-                    <span aria-hidden className="counter" style={{ "--to": value } as React.CSSProperties} />
+                    <CountUp value={Number(value)} />
                     <span className="text-brand">{suffix}</span>
                   </dd>
                   <dd className="mt-1 text-[11px] tracking-wide text-muted uppercase">{label}</dd>

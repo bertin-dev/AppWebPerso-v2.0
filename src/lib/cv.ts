@@ -47,6 +47,54 @@ const STATIC_CV: Cv = {
   fromDb: false,
 };
 
+/* ----------------------------------------------------------------------------
+ * Chiffres calculés automatiquement (ils évoluent sans retoucher l'admin)
+ * -------------------------------------------------------------------------- */
+
+/** Villes connues → pays, pour déduire les pays clients des lieux des missions. */
+const CITY_COUNTRY: Record<string, string> = { yaounde: "Cameroun", douala: "Cameroun", dakar: "Sénégal", paris: "France", londres: "Royaume-Uni" };
+const norm = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+function countryOf(location: string): string | null {
+  // « Douala, Cameroun » → Cameroun ; « Royaume-Uni » → Royaume-Uni ; « Yaoundé » → Cameroun
+  const last = location.split(",").pop()?.trim() ?? "";
+  if (!last) return null;
+  return CITY_COUNTRY[norm(last)] ?? last;
+}
+
+/** Années pleines depuis la première expérience (AAAA-MM). */
+function yearsSince(starts: string[], now: Date): number {
+  const first = starts.filter((s) => /^\d{4}-\d{2}/.test(s)).sort()[0];
+  if (!first) return 0;
+  const [y, m] = first.split("-").map(Number);
+  const months = (now.getUTCFullYear() - y) * 12 + (now.getUTCMonth() + 1 - m);
+  return Math.max(0, Math.floor(months / 12));
+}
+
+/**
+ * Complète le CV avec les valeurs calculées :
+ * - années d'expérience = depuis la première expérience (la valeur saisie dans l'admin sert de minimum) ;
+ * - pays clients = liste de l'admin + pays des missions (sans doublon, ordre conservé).
+ */
+function withComputed(cv: Cv): Cv {
+  const years = yearsSince(
+    cv.experiences.map((e) => e.start),
+    new Date(),
+  );
+  const countries = new Map<string, string>();
+  for (const c of [...cv.profile.clientCountries, ...cv.missions.map((m) => countryOf(m.location ?? "")).filter(Boolean) as string[]]) {
+    if (!countries.has(norm(c))) countries.set(norm(c), c);
+  }
+  return {
+    ...cv,
+    profile: {
+      ...cv.profile,
+      yearsExperience: Math.max(cv.profile.yearsExperience, years),
+      clientCountries: [...countries.values()],
+    },
+  };
+}
+
 type Row = Record<string, unknown>;
 const s = (v: unknown) => (typeof v === "string" ? v : "");
 const opt = (v: unknown) => (typeof v === "string" && v !== "" ? v : undefined);
@@ -69,7 +117,7 @@ export async function getCv(): Promise<Cv> {
   cacheTag(TAGS.cv);
 
   const db = publicClient();
-  if (!db) return STATIC_CV;
+  if (!db) return withComputed(STATIC_CV);
   const [profile, experiences, missions, groups, skills, education, certifications] = await Promise.all([
     db.from("profile").select("*").maybeSingle(),
     db.from("experiences").select("*").order("sort_order").order("started_on", { ascending: false }),
@@ -83,10 +131,10 @@ export async function getCv(): Promise<Cv> {
   if (failed?.error) {
     // Table absente (migration non appliquée) ou erreur réseau : on garde le contenu statique
     console.error("[cv]", failed.error.message);
-    return STATIC_CV;
+    return withComputed(STATIC_CV);
   }
   const p = profile.data as Row | null;
-  if (!p) return STATIC_CV;
+  if (!p) return withComputed(STATIC_CV);
 
   const missionRows = (missions.data ?? []) as Row[];
   const toMission = (m: Row) => ({
@@ -106,7 +154,7 @@ export async function getCv(): Promise<Cv> {
   const groupRows = (groups.data ?? []) as Row[];
   const skillsOf = (g: Row) => skillRows.filter((k) => k.group_id === g.id).map(toSkill);
 
-  return {
+  return withComputed({
     profile: {
       fullName: s(p.full_name),
       headline: s(p.headline),
@@ -141,5 +189,5 @@ export async function getCv(): Promise<Cv> {
       url: opt(c.url),
     })),
     fromDb: true,
-  };
+  });
 }

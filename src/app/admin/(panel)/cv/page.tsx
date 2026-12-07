@@ -35,10 +35,10 @@ export default async function CvProfilePage() {
             <Field label="Titre" hint="Ex. Développeur Fullstack">
               <input name="headline" defaultValue={p?.headline ?? ""} required className="input" />
             </Field>
-            <Field label="Années d'expérience">
+            <Field label="Années d'expérience (minimum)" hint="Calculées automatiquement depuis votre première expérience ; ce nombre sert de minimum.">
               <input name="years_experience" type="number" min={0} defaultValue={p?.years_experience ?? 0} className="input" />
             </Field>
-            <Field label="Pays des clients" hint="Séparés par des virgules (statistique « pays clients »).">
+            <Field label="Pays des clients" hint="Séparés par des virgules. Les pays des missions (champ « Lieu ») sont ajoutés automatiquement.">
               <input name="client_countries" defaultValue={joinList(p?.client_countries)} className="input" />
             </Field>
             <Field label="Résumé" className="md:col-span-2">
