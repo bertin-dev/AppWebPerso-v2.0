@@ -80,7 +80,7 @@ export default async function HomePage() {
       <section className="bg-grid relative overflow-hidden border-b border-navy/70">
         <div aria-hidden className="absolute -top-32 -left-32 size-[32rem] rounded-full bg-brand/15 blur-3xl" />
         <div aria-hidden className="absolute right-0 bottom-0 size-[28rem] rounded-full bg-navy/50 blur-3xl" />
-        <div className="container-page relative grid items-center gap-14 py-16 md:py-24 lg:grid-cols-[1.15fr_1fr]">
+        <div className="container-page relative grid grid-cols-1 items-center gap-14 py-16 md:py-24 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div>
             {profile.available && (
             <p className="animate-in mr-2 inline-flex items-center gap-2 rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs text-success" style={{ "--i": 0 } as React.CSSProperties}>
@@ -292,7 +292,7 @@ export default async function HomePage() {
 
       {/* ===================================================== En ce moment */}
       {(ongoing.length > 0 || agenda.length > 0) && (
-        <section className="container-page grid gap-5 pb-24 md:grid-cols-2">
+        <section className="container-page grid grid-cols-1 gap-5 pb-24 md:grid-cols-2">
           {ongoing.length > 0 && (
             <div className="card reveal p-7">
               <p className="eyebrow">En ce moment</p>
@@ -310,9 +310,9 @@ export default async function HomePage() {
           {agenda.length > 0 && (
             <div className="card reveal p-7">
               <p className="eyebrow">Agenda</p>
-              <ul className="mt-6 grid gap-3">
+              <ul className="mt-6 grid grid-cols-1 gap-3">
                 {agenda.map((a) => (
-                  <li key={a.id} className="flex items-center gap-4 rounded-lg border border-navy/70 bg-black/20 p-3">
+                  <li key={a.id} className="flex min-w-0 items-center gap-4 rounded-lg border border-navy/70 bg-black/20 p-3">
                     <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand-strong">
                       <IconCalendar className="size-5" />
                     </span>

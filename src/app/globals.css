@@ -55,6 +55,9 @@ body {
   font-size: 15px;
   color: var(--text);
   font-family: var(--font-sans);
+  /* Garde-fou : aucun élément ne doit élargir la page sur mobile.
+     « clip » (et non « hidden ») préserve le positionnement sticky de l'en-tête. */
+  overflow-x: clip;
 }
 
 /* Halo bleu discret derrière la texture (fixe, animé uniquement en transform) */
