@@ -10,6 +10,7 @@ import type {
   PostCategory,
   Project,
   PublicComment,
+  PricingPlan,
   Testimonial,
   QuoteModule,
   QuoteModuleCategory,
@@ -27,6 +28,7 @@ export const TAGS = {
   services: "services",
   cv: "cv",
   testimonials: "testimonials",
+  pricing: "pricing",
 } as const;
 
 /** Exécute une requête Supabase ; renvoie `fallback` si Supabase n'est pas configuré ou en erreur. */
@@ -208,6 +210,18 @@ export async function getSolutions(): Promise<{ category: SolutionCategory; solu
 
 // --------------------------------------------------------------- Témoignages
 /** Témoignages publiés (colonnes explicites : l'e-mail n'est pas lisible publiquement). */
+export async function getPricingPlans(): Promise<PricingPlan[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(TAGS.pricing);
+  return run<PricingPlan[]>([], (db) =>
+    db
+      .from("pricing_plans")
+      .select("id, name, platform, price_from, currency, billing, delivery, description, features, highlighted")
+      .order("sort_order"),
+  );
+}
+
 export async function getTestimonials(): Promise<Testimonial[]> {
   "use cache";
   cacheLife("days");

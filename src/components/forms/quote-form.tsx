@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useTrackSuccess } from "@/lib/track";
 import { requestQuote } from "@/app/actions";
 import type { QuoteCatalog } from "@/lib/data";
 import { initialFormState } from "@/lib/form-state";
@@ -19,6 +20,7 @@ const STEP_FIELDS = [["modules"], ["message", "budget", "deadline"], ["name", "e
 /** Demande de devis en 3 étapes : fonctionnalités → projet → coordonnées. */
 export function QuoteForm({ platform, catalog }: { platform: Platform; catalog: QuoteCatalog }) {
   const [state, action, pending] = useActionState(requestQuote, initialFormState);
+  useTrackSuccess(state.ok, "Devis envoyé", { plateforme: platform });
   const hasCatalog = catalog.length > 0;
   const steps = [...(hasCatalog ? ["Fonctionnalités"] : []), "Votre projet", "Coordonnées"];
   const offset = hasCatalog ? 0 : 1; // index logique (0 = fonctionnalités)

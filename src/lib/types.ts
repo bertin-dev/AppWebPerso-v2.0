@@ -116,6 +116,20 @@ export type Solution = { id: number; category_id: number; title: string; summary
 
 export type InboxStatus = "new" | "read" | "answered" | "archived" | "spam";
 
+/** Formule tarifaire affichée sur /services (migration 20261207000000_pricing.sql). */
+export type PricingPlan = {
+  id: number;
+  name: string;
+  platform: "web" | "mobile" | "windows" | null;
+  price_from: number | null;
+  currency: "FCFA" | "EUR" | "USD";
+  billing: "once" | "monthly";
+  delivery: string | null;
+  description: string | null;
+  features: string[];
+  highlighted: boolean;
+};
+
 export type Testimonial = {
   id: number;
   author: string;

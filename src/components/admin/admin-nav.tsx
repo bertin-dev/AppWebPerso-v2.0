@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/admin/temoignages", label: "Témoignages" },
   { href: "/admin/accueil", label: "Accueil & à propos" },
   { href: "/admin/catalogue", label: "Services & catalogue" },
+  { href: "/admin/tarifs", label: "Formules & tarifs" },
   { href: "/admin/newsletter", label: "Newsletter" },
   { href: "/admin/compte", label: "Mon compte" },
 ];

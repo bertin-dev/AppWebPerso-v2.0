@@ -1,3 +1,4 @@
+import { countriesSentence, portfolioStats } from "@/lib/stats";
 import type { Metadata } from "next";
 import { cacheLife } from "next/cache";
 import { JsonLd } from "@/components/json-ld";
@@ -60,12 +61,7 @@ export default async function HomePage() {
   const quotes = media.filter((m) => m.placement === "bottom");
   const values = media.filter((m) => m.placement === "footer");
   const years = profile.yearsExperience;
-  // Projets livrés : portfolio + missions du CV, sans compter deux fois le même nom
-  const delivered = new Set(
-    [...projects.map((p) => p.title), ...cv.missions.map((m) => m.name), ...experiences.flatMap((e) => (e.missions ?? []).map((m) => m.name))].map(
-      (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
-    ),
-  ).size;
+  const { projects: delivered } = portfolioStats(cv, projects);
   const seen = new Set<string>();
   const logos = [...skillGroups.flatMap((g) => g.skills), ...tools].filter((s) => {
     const key = s.si ?? s.icon ?? s.name;
@@ -112,8 +108,7 @@ export default async function HomePage() {
               </span>
             </h1>
             <p className="animate-in mt-6 max-w-xl text-lg text-muted" style={{ "--i": 3 } as React.CSSProperties}>
-              Basé à Yaoundé, je conçois des solutions web et mobiles robustes pour des clients au Cameroun, aux États-Unis, au
-              Royaume-Uni, en France et au Sénégal : .NET, Laravel, React / React Native et Flutter, avec intégrations paiement, cloud
+              Basé à Yaoundé, je conçois des solutions web et mobiles robustes pour des clients {countriesSentence(clientCountries)} : .NET, Laravel, React / React Native et Flutter, avec intégrations paiement, cloud
               et blockchain.
             </p>
             <div className="animate-in mt-9 flex flex-wrap items-center gap-3" style={{ "--i": 4 } as React.CSSProperties}>

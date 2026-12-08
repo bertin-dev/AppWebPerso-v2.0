@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { useTrackSuccess } from "@/lib/track";
 import { sendContact } from "@/app/actions";
 import { initialFormState } from "@/lib/form-state";
 import { IconArrowRight } from "../icons";
@@ -8,6 +9,7 @@ import { BotTrap, Field, FormMessage, SuccessPanel } from "../form-bits";
 
 export function ContactForm() {
   const [state, action, pending] = useActionState(sendContact, initialFormState);
+  useTrackSuccess(state.ok, "Message envoyé");
   const e = state.errors ?? {};
   if (state.ok) return <SuccessPanel title="Message envoyé !" message={state.message} />;
   return (

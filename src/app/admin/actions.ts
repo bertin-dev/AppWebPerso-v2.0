@@ -803,6 +803,38 @@ export async function saveTestimonial(form: FormData) {
   updateTag(TAGS.testimonials);
 }
 
+// ------------------------------------------------------- Formules & tarifs
+export async function savePricingPlan(form: FormData) {
+  const { db } = await requireAdmin();
+  const id = num(form, "id");
+  const platform = str(form, "platform");
+  const currency = str(form, "currency");
+  const price = num(form, "price_from");
+  const row = {
+    name: str(form, "name") ?? "Formule",
+    platform: platform && isPlatform(platform) ? platform : null,
+    price_from: price == null ? null : Math.max(0, Math.round(price)),
+    currency: currency === "EUR" || currency === "USD" ? currency : "FCFA",
+    billing: str(form, "billing") === "monthly" ? "monthly" : "once",
+    delivery: str(form, "delivery"),
+    description: str(form, "description"),
+    features: lines(str(form, "features")),
+    highlighted: bool(form, "highlighted"),
+    published: bool(form, "published"),
+    sort_order: num(form, "sort_order") ?? 0,
+  };
+  const { error } = id ? await db.from("pricing_plans").update(row).eq("id", id) : await db.from("pricing_plans").insert(row);
+  fail(error, "Formule");
+  updateTag(TAGS.pricing);
+}
+
+export async function deletePricingPlan(form: FormData) {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("pricing_plans").delete().eq("id", num(form, "id"));
+  fail(error, "Suppression de la formule");
+  updateTag(TAGS.pricing);
+}
+
 export async function deleteTestimonial(form: FormData) {
   const { db } = await requireAdmin();
   const { error } = await db.from("testimonials").delete().eq("id", num(form, "id"));

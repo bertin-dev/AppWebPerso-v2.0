@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
-import { getServices, getSolutions } from "@/lib/data";
+import { getPricingPlans, getServices, getSolutions } from "@/lib/data";
+import type { PricingPlan } from "@/lib/types";
 import { PLATFORMS, site, type Platform } from "@/lib/site";
 import { IconArrowRight, IconCheck, IconFile, IconMail, IconSparkles, PLATFORM_ICONS } from "@/components/icons";
 import { Spotlight } from "@/components/motion/spotlight";
@@ -49,7 +50,7 @@ const HOW = [
 ];
 
 export default async function ServicesPage() {
-  const [services, solutions] = await Promise.all([getServices(), getSolutions()]);
+  const [services, solutions, plans] = await Promise.all([getServices(), getSolutions(), getPricingPlans()]);
   const byPlatform = new Map(services.map((s) => [s.platform, s]));
 
   return (
@@ -94,6 +95,19 @@ export default async function ServicesPage() {
             );
           })}
         </Spotlight>
+
+        {plans.length > 0 && (
+          <section id="tarifs" className="mt-28 scroll-mt-24" aria-label="Formules et tarifs indicatifs">
+            <SectionHeading eyebrow="Tarifs" title="Formules & tarifs indicatifs">
+              Des prix « à partir de » pour vous situer. Chaque projet reçoit ensuite un devis détaillé, gratuit et sans engagement.
+            </SectionHeading>
+            <div className={`reveal-stagger mt-10 grid gap-5 ${plans.length === 2 ? "md:grid-cols-2" : plans.length >= 3 ? "md:grid-cols-2 lg:grid-cols-3" : ""}`}>
+              {plans.map((plan, i) => (
+                <PlanCard key={plan.id} plan={plan} i={i} />
+              ))}
+            </div>
+          </section>
+        )}
 
         <section className="mt-28">
           <SectionHeading eyebrow="Comment ça marche" title="Un devis en trois étapes" />
@@ -163,6 +177,29 @@ export default async function ServicesPage() {
         </section>
       </div>
 
+      {plans.length > 0 && (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "OfferCatalog",
+            name: "Formules de développement",
+            itemListElement: plans.map((p) => ({
+              "@type": "Offer",
+              name: p.name,
+              description: p.description ?? undefined,
+              url: `${site.url}/services#tarifs`,
+              ...(p.price_from != null && {
+                priceSpecification: {
+                  "@type": p.billing === "monthly" ? "UnitPriceSpecification" : "PriceSpecification",
+                  minPrice: p.price_from,
+                  priceCurrency: ISO_CURRENCY[p.currency],
+                  ...(p.billing === "monthly" && { unitText: "MONTH" }),
+                },
+              }),
+            })),
+          }}
+        />
+      )}
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -189,5 +226,58 @@ export default async function ServicesPage() {
         }}
       />
     </>
+  );
+}
+
+/** FCFA (zone CEMAC) = XAF dans la norme ISO 4217. */
+const ISO_CURRENCY = { FCFA: "XAF", EUR: "EUR", USD: "USD" } as const;
+
+function formatPrice(plan: PricingPlan) {
+  if (plan.price_from == null) return null;
+  const n = new Intl.NumberFormat("fr-FR").format(plan.price_from);
+  return plan.currency === "FCFA" ? `${n} FCFA` : plan.currency === "EUR" ? `${n} €` : `${n} $`;
+}
+
+function PlanCard({ plan, i }: { plan: PricingPlan; i: number }) {
+  const price = formatPrice(plan);
+  const href = plan.platform ? `/services/${plan.platform}` : "/contact";
+  return (
+    <article
+      className={`card relative flex flex-col p-7 ${plan.highlighted ? "border-brand shadow-[0_20px_60px_-25px_rgb(36_135_199/0.8)]" : ""}`}
+      style={{ "--i": i } as React.CSSProperties}
+    >
+      {plan.highlighted && (
+        <span className="absolute -top-3 left-7 rounded-full bg-[image:var(--gradient-brand)] px-3 py-1 text-xs font-medium text-white">
+          Le plus demandé
+        </span>
+      )}
+      <h3 className="title-caps text-xl">{plan.name}</h3>
+      {plan.description && <p className="mt-2 text-sm text-muted">{plan.description}</p>}
+      <p className="mt-6">
+        {price ? (
+          <>
+            <span className="block text-xs text-muted uppercase">À partir de</span>
+            <span className="text-3xl font-bold text-white">{price}</span>
+            {plan.billing === "monthly" && <span className="text-muted"> / mois</span>}
+          </>
+        ) : (
+          <span className="text-2xl font-bold text-white">Sur devis</span>
+        )}
+      </p>
+      {plan.delivery && <p className="mt-1 text-xs text-muted">Délai indicatif : {plan.delivery}</p>}
+      {plan.features.length > 0 && (
+        <ul className="mt-6 grid flex-1 content-start gap-2.5 border-t border-navy pt-6 text-sm">
+          {plan.features.map((f) => (
+            <li key={f} className="flex gap-2.5">
+              <IconCheck className="mt-0.5 size-4 shrink-0 text-success" />
+              {f}
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link href={href} className={`${plan.highlighted ? "btn-primary" : "btn-secondary"} mt-7 w-full`}>
+        {plan.platform ? "Composer mon devis" : "Me contacter"} <IconArrowRight className="size-4" />
+      </Link>
+    </article>
   );
 }

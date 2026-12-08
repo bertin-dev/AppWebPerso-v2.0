@@ -2,12 +2,47 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { IconArrowRight, IconFile, IconFolder, IconSearch, IconSparkles } from "./icons";
+import { IconArrowRight, IconBriefcase, IconCode, IconFile, IconFolder, IconSearch, IconSparkles } from "./icons";
 
-export type PaletteItem = { label: string; href: string; group: "Pages" | "Projets" | "Articles" | "Actions"; hint?: string };
+export type PaletteItem = {
+  label: string;
+  href: string;
+  group: "Pages" | "Actions" | "Projets" | "Missions" | "Articles" | "Compétences";
+  hint?: string;
+  /** Texte cherché mais non affiché : description, technologies, mots-clés… */
+  text?: string;
+};
 
-const GROUP_ICON = { Pages: IconArrowRight, Projets: IconFolder, Articles: IconFile, Actions: IconSparkles } as const;
+const GROUP_ICON = {
+  Pages: IconArrowRight,
+  Actions: IconSparkles,
+  Projets: IconFolder,
+  Missions: IconBriefcase,
+  Articles: IconFile,
+  Compétences: IconCode,
+} as const;
+const GROUP_ORDER = Object.keys(GROUP_ICON) as PaletteItem["group"][];
 const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Extrait autour du premier mot trouvé dans le texte caché (pour expliquer pourquoi le résultat sort). */
+function snippet(text: string | undefined, words: string[]): string | null {
+  if (!text) return null;
+  const n = norm(text);
+  for (const w of words) {
+    const at = n.indexOf(w);
+    if (at === -1) continue;
+    // norm() garde une lettre par caractère accentué : les positions coïncident avec le texte en NFC
+    const raw = text.normalize("NFC");
+    let start = Math.max(0, at - 40);
+    // on démarre l'extrait au début d'un mot
+    if (start > 0) {
+      const space = raw.indexOf(" ", start);
+      start = space !== -1 && space < at ? space + 1 : start;
+    }
+    return `${start > 0 ? "…" : ""}${raw.slice(start, at + 80).trim()}${at + 80 < raw.length ? "…" : ""}`;
+  }
+  return null;
+}
 
 /** Palette de navigation au clavier : Ctrl+K / ⌘K (ou « / »). */
 export function CommandPalette({ items }: { items: PaletteItem[] }) {
@@ -18,11 +53,28 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
   const [active, setActive] = useState(0);
   const listId = useId();
 
+  // Index normalisé, calculé une fois
+  const index = useMemo(() => items.map((i) => ({ item: i, title: norm(`${i.label} ${i.hint ?? ""}`), body: norm(i.text ?? "") })), [items]);
+
   const results = useMemo(() => {
-    const q = norm(query.trim());
-    const found = q ? items.filter((i) => norm(`${i.label} ${i.hint ?? ""}`).includes(q)) : items.filter((i) => i.group === "Pages" || i.group === "Actions");
-    return found.slice(0, 40);
-  }, [items, query]);
+    const words = norm(query.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length) return items.filter((i) => i.group === "Pages" || i.group === "Actions").map((item) => ({ item, excerpt: null }));
+    return index
+      .map(({ item, title, body }) => {
+        // tous les mots doivent être trouvés (dans le titre ou le texte) ; le titre compte davantage
+        let score = 0;
+        for (const w of words) {
+          if (title.includes(w)) score += title.startsWith(w) ? 4 : 3;
+          else if (body.includes(w)) score += 1;
+          else return null;
+        }
+        const inTitle = words.every((w) => title.includes(w));
+        return { item, score, excerpt: inTitle ? null : snippet(item.text, words) };
+      })
+      .filter((r) => r !== null)
+      .sort((a, b) => GROUP_ORDER.indexOf(a.item.group) - GROUP_ORDER.indexOf(b.item.group) || b.score - a.score)
+      .slice(0, 50);
+  }, [items, index, query]);
 
   const open = () => {
     setQuery("");
@@ -91,10 +143,10 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
                 setActive((a) => Math.max(a - 1, 0));
               } else if (e.key === "Enter") {
                 e.preventDefault();
-                go(results[active]);
+                go(results[active]?.item);
               }
             }}
-            placeholder="Aller à une page, un projet, un article…"
+            placeholder="Chercher un projet, un article, une technologie…"
             role="combobox"
             aria-expanded="true"
             aria-controls={listId}
@@ -105,11 +157,11 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
         </div>
         <ul id={listId} role="listbox" className="max-h-[55vh] overflow-y-auto p-2">
           {results.length === 0 && <li className="px-3 py-10 text-center text-sm text-muted">Aucun résultat pour « {query} »</li>}
-          {results.map((item, i) => {
+          {results.map(({ item, excerpt }, i) => {
             const Icon = GROUP_ICON[item.group];
-            const header = i === 0 || results[i - 1].group !== item.group;
+            const header = i === 0 || results[i - 1].item.group !== item.group;
             return (
-              <li key={`${item.group}-${item.href}`} role="presentation">
+              <li key={`${item.group}-${item.href}-${item.label}`} role="presentation">
                 {header && <p className="px-3 pt-3 pb-1 font-mono text-[10px] tracking-[0.2em] text-muted uppercase">{item.group}</p>}
                 <div
                   id={`${listId}-${i}`}
@@ -120,8 +172,11 @@ export function CommandPalette({ items }: { items: PaletteItem[] }) {
                   className="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm aria-selected:bg-brand/15 aria-selected:text-white"
                 >
                   <Icon className="size-4 shrink-0 text-brand" />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  {item.hint && <span className="truncate text-xs text-muted">{item.hint}</span>}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate">{item.label}</span>
+                    {excerpt && <span className="mt-0.5 block truncate text-xs text-muted/80">{excerpt}</span>}
+                  </span>
+                  {item.hint && <span className="max-w-[40%] shrink-0 truncate text-xs text-muted">{item.hint}</span>}
                 </div>
               </li>
             );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { useTrackSuccess } from "@/lib/track";
 import { submitTestimonial } from "@/app/actions";
 import { initialFormState } from "@/lib/form-state";
 import { IconArrowRight } from "../icons";
@@ -8,6 +9,7 @@ import { BotTrap, Field, FormMessage, SuccessPanel } from "../form-bits";
 
 export function TestimonialForm() {
   const [state, action, pending] = useActionState(submitTestimonial, initialFormState);
+  useTrackSuccess(state.ok, "Témoignage envoyé");
   const [rating, setRating] = useState(5);
   const e = state.errors ?? {};
   if (state.ok) return <SuccessPanel title="Merci !" message={state.message} />;

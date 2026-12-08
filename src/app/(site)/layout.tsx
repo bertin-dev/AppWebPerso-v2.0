@@ -1,13 +1,17 @@
+import { getCv } from "@/lib/cv";
 import { getPosts, getProjects } from "@/lib/data";
 import { PLATFORMS, site } from "@/lib/site";
 import { CommandPalette, type PaletteItem } from "@/components/command-palette";
+import { ConversionTracker } from "@/components/conversion-tracker";
 import { PageTransition } from "@/components/motion/page-transition";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { IconWhatsApp } from "@/components/icons";
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
-  const [projects, posts] = await Promise.all([getProjects(), getPosts()]);
+  const [projects, posts, cv] = await Promise.all([getProjects(), getPosts(), getCv()]);
+  // Texte cherché par la palette (limité : la palette est incluse dans chaque page)
+  const join = (...parts: (string | null | undefined | string[])[]) => parts.flat().filter(Boolean).join(" · ").slice(0, 400);
   const items: PaletteItem[] = [
     ...site.nav.map((n) => ({ label: n.label, href: n.href, group: "Pages" as const })),
     { label: "Ma méthode de travail", href: "/methode", group: "Pages" },
@@ -17,8 +21,34 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
     { label: "Télécharger mon CV (PDF)", href: "/cv.pdf", group: "Actions" },
     ...(site.bookingUrl ? [{ label: "Prendre rendez-vous", href: site.bookingUrl, group: "Actions" as const }] : []),
     { label: "Laisser un témoignage", href: "/temoignage", group: "Actions" },
-    ...projects.map((p) => ({ label: p.title, href: `/portfolio/${p.slug}`, group: "Projets" as const, hint: p.company ?? PLATFORMS[p.platform].short })),
-    ...posts.map((p) => ({ label: p.title, href: `/blog/${p.slug}`, group: "Articles" as const, hint: p.post_categories?.name })),
+    ...projects.map((p) => ({
+      label: p.title,
+      href: `/portfolio/${p.slug}`,
+      group: "Projets" as const,
+      hint: p.company ?? PLATFORMS[p.platform].short,
+      text: join(p.description, p.languages, p.frameworks, p.dbms, p.tools, PLATFORMS[p.platform].label),
+    })),
+    ...[...cv.missions, ...cv.experiences.flatMap((e) => (e.missions ?? []).map((m) => ({ ...m, location: e.company })))].map((m) => ({
+      label: m.name,
+      href: "/portfolio#missions",
+      group: "Missions" as const,
+      hint: "location" in m ? m.location : undefined,
+      text: join(m.role, m.text, m.stack, m.achievements, m.outcome),
+    })),
+    ...posts.map((p) => ({
+      label: p.title,
+      href: `/blog/${p.slug}`,
+      group: "Articles" as const,
+      hint: p.post_categories?.name,
+      text: join(p.excerpt, p.keywords),
+    })),
+    ...[...cv.skillGroups.flatMap((g) => g.skills.map((k) => ({ ...k, group: g.title }))), ...cv.tools.map((k) => ({ ...k, group: "Outils" }))].map((k) => ({
+      label: k.name,
+      href: "/competences",
+      group: "Compétences" as const,
+      hint: k.group,
+      text: k.note,
+    })),
   ];
 
   return (
@@ -34,6 +64,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         <PageTransition>{children}</PageTransition>
       </main>
       <SiteFooter />
+      <ConversionTracker />
       <a
         href={site.whatsapp}
         target="_blank"
