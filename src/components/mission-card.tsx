@@ -1,8 +1,32 @@
 import type { MissionDetail } from "@/content/profile";
-import { IconArrowUpRight, IconCheck, IconMapPin } from "./icons";
+import { siAndroid, siApple } from "simple-icons";
+import { IconArrowUpRight, IconCheck, IconGlobe, IconMapPin } from "./icons";
+
+const BrandIcon = ({ path }: { path: string }) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="size-3.5">
+    <path d={path} />
+  </svg>
+);
+
+/** Un bouton par plateforme renseignée : Web, Android, iOS (dans cet ordre). */
+function storeLinks(m: MissionDetail) {
+  const host = (u: string) => {
+    try {
+      return new URL(u).hostname.replace(/^www\./, "");
+    } catch {
+      return u;
+    }
+  };
+  return [
+    m.url && { href: m.url, label: "Web", title: host(m.url), icon: <IconGlobe className="size-3.5" /> },
+    m.androidUrl && { href: m.androidUrl, label: "Android", title: "Android", icon: <BrandIcon path={siAndroid.path} /> },
+    m.iosUrl && { href: m.iosUrl, label: "iOS", title: "iOS", icon: <BrandIcon path={siApple.path} /> },
+  ].filter(Boolean) as { href: string; label: string; title: string; icon: React.ReactNode }[];
+}
 
 /** Fiche projet issue du CV : rôle, réalisations (dépliables), résultat, technologies et lien. */
 export function MissionCard({ m, compact = false, className = "", style }: { m: MissionDetail; compact?: boolean; className?: string; style?: React.CSSProperties }) {
+  const links = storeLinks(m);
   const meta = [m.location, m.platforms?.join(" / ")].filter(Boolean).join(" · ");
   return (
     <article className={`flex flex-col ${className}`} style={style}>
@@ -45,10 +69,24 @@ export function MissionCard({ m, compact = false, className = "", style }: { m: 
             </li>
           ))}
         </ul>
-        {m.url && (
-          <a href={m.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-xs text-brand transition hover:text-brand-strong">
-            {new URL(m.url).hostname.replace(/^www\./, "")} <IconArrowUpRight className="size-3.5" />
-          </a>
+        {links.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Liens">
+            {links.map((l) => (
+              <li key={l.label}>
+                <a
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={l.label === "Web" ? l.title : `${m.name} sur ${l.label}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-brand/30 bg-brand/5 px-2.5 py-1 text-xs text-brand transition hover:border-brand/60 hover:text-brand-strong"
+                >
+                  {l.icon}
+                  {l.label === "Web" ? l.title : l.label}
+                  <IconArrowUpRight className="size-3" />
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </article>

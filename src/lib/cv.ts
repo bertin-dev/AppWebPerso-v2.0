@@ -145,6 +145,8 @@ export async function getCv(): Promise<Cv> {
     platforms: arr(m.platforms),
     achievements: arr(m.achievements),
     url: opt(m.url),
+    androidUrl: opt(m.android_url),
+    iosUrl: opt(m.ios_url),
     outcome: opt(m.outcome),
     period: s(m.period),
     location: s(m.location),

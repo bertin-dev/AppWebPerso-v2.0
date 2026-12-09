@@ -32,6 +32,8 @@ type Mission = {
   platforms: string[];
   achievements: string[];
   url: string | null;
+  android_url?: string | null;
+  ios_url?: string | null;
   outcome: string | null;
   badge: string | null;
   sort_order: number;
@@ -178,10 +180,16 @@ function MissionForm({ m, experienceId }: { m?: Mission; experienceId?: number }
         <Field label="Réalisations" hint="Une par ligne." className="md:col-span-3">
           <textarea name="achievements" rows={4} defaultValue={(m?.achievements ?? []).join("\n")} className="input" />
         </Field>
-        <Field label="Lien (site, Play Store…)">
-          <input name="url" type="url" defaultValue={m?.url ?? ""} className="input" />
+        <Field label="Lien Web" hint="Laisser vide si aucun.">
+          <input name="url" type="url" defaultValue={m?.url ?? ""} className="input" placeholder="https://…" />
         </Field>
-        <Field label="Résultat / livraison" className="md:col-span-2">
+        <Field label="Lien Android" hint="Play Store ou APK.">
+          <input name="android_url" type="url" defaultValue={m?.android_url ?? ""} className="input" placeholder="https://play.google.com/…" />
+        </Field>
+        <Field label="Lien iOS" hint="App Store ou TestFlight.">
+          <input name="ios_url" type="url" defaultValue={m?.ios_url ?? ""} className="input" placeholder="https://apps.apple.com/…" />
+        </Field>
+        <Field label="Résultat / livraison" className="md:col-span-3">
           <input name="outcome" defaultValue={m?.outcome ?? ""} className="input" placeholder="Déployé chez…" />
         </Field>
         <Field label="Technologies" hint="Séparées par des virgules.">

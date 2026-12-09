@@ -24,7 +24,9 @@ export type MissionDetail = {
   stack: string[];
   platforms?: string[];
   achievements?: string[];
-  url?: string;
+  url?: string; // lien Web
+  androidUrl?: string; // Play Store / APK
+  iosUrl?: string; // App Store / TestFlight
   outcome?: string; // résultat / livraison (« Déployé chez… »)
   badge?: string;
 };

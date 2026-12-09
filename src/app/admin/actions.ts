@@ -670,6 +670,8 @@ export async function saveMission(form: FormData) {
     platforms: list(form, "platforms"),
     achievements: lines(str(form, "achievements")),
     url: str(form, "url"),
+    android_url: str(form, "android_url"),
+    ios_url: str(form, "ios_url"),
     outcome: str(form, "outcome"),
     badge: str(form, "badge"),
     sort_order: num(form, "sort_order") ?? 0,

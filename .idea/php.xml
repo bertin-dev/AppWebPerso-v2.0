@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
+  <component name="MessDetectorOptionsConfiguration">
+    <option name="transferred" value="true" />
+  </component>
+  <component name="PHPCSFixerOptionsConfiguration">
+    <option name="transferred" value="true" />
+  </component>
+  <component name="PHPCodeSnifferOptionsConfiguration">
+    <option name="highlightLevel" value="WARNING" />
+    <option name="transferred" value="true" />
+  </component>
   <component name="PhpIncludePathManager">
     <include_path>
       <path value="$PROJECT_DIR$/vendor/phpmailer/phpmailer" />
@@ -25,6 +35,38 @@
       <path value="$PROJECT_DIR$/vendor/geoip2/geoip2" />
       <path value="$PROJECT_DIR$/vendor/phpseclib/phpseclib" />
       <path value="$PROJECT_DIR$/vendor/maxmind-db/reader" />
+      <path value="$PROJECT_DIR$/legacy/vendor/psr/cache" />
+      <path value="$PROJECT_DIR$/legacy/vendor/psr/http-message" />
+      <path value="$PROJECT_DIR$/legacy/vendor/psr/log" />
+      <path value="$PROJECT_DIR$/legacy/vendor/spipu/html2pdf" />
+      <path value="$PROJECT_DIR$/legacy/vendor/guzzlehttp/promises" />
+      <path value="$PROJECT_DIR$/legacy/vendor/guzzlehttp/psr7" />
+      <path value="$PROJECT_DIR$/legacy/vendor/maxmind-db/reader" />
+      <path value="$PROJECT_DIR$/legacy/vendor/tecnickcom/tcpdf" />
+      <path value="$PROJECT_DIR$/legacy/vendor/abraham/twitteroauth" />
+      <path value="$PROJECT_DIR$/legacy/vendor/jbbcode/jbbcode" />
+      <path value="$PROJECT_DIR$/legacy/vendor/maxmind/web-service-common" />
+      <path value="$PROJECT_DIR$/legacy/vendor/monolog/monolog" />
+      <path value="$PROJECT_DIR$/legacy/vendor/geoip2/geoip2" />
+      <path value="$PROJECT_DIR$/legacy/vendor/google/apiclient" />
+      <path value="$PROJECT_DIR$/legacy/vendor/google/apiclient-services" />
+      <path value="$PROJECT_DIR$/legacy/vendor/google/auth" />
+      <path value="$PROJECT_DIR$/legacy/vendor/nojimage/twitter-text-php" />
+      <path value="$PROJECT_DIR$/legacy/vendor/phpmailer/phpmailer" />
+      <path value="$PROJECT_DIR$/legacy/vendor/phpseclib/phpseclib" />
+      <path value="$PROJECT_DIR$/legacy/vendor/guzzlehttp/guzzle" />
+      <path value="$PROJECT_DIR$/legacy/vendor/composer" />
+      <path value="$PROJECT_DIR$/legacy/vendor/facebook/graph-sdk" />
+      <path value="$PROJECT_DIR$/legacy/vendor/firebase/php-jwt" />
     </include_path>
+  </component>
+  <component name="PhpProjectSharedConfiguration" php_language_level="7.0">
+    <option name="suggestChangeDefaultLanguageLevel" value="false" />
+  </component>
+  <component name="PhpStanOptionsConfiguration">
+    <option name="transferred" value="true" />
+  </component>
+  <component name="PsalmOptionsConfiguration">
+    <option name="transferred" value="true" />
   </component>
 </project>
