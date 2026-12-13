@@ -29,6 +29,7 @@ export const TAGS = {
   cv: "cv",
   testimonials: "testimonials",
   pricing: "pricing",
+  cards: "cards",
 } as const;
 
 /** Exécute une requête Supabase ; renvoie `fallback` si Supabase n'est pas configuré ou en erreur. */

@@ -1,5 +1,9 @@
 import type { MissionDetail } from "@/content/profile";
+import Link from "next/link";
 import { siAndroid, siApple } from "simple-icons";
+import { site } from "@/lib/site";
+import { missionPath } from "@/lib/slug";
+import { ShareButtons } from "./share-buttons";
 import { IconArrowUpRight, IconCheck, IconGlobe, IconMapPin } from "./icons";
 
 const BrandIcon = ({ path }: { path: string }) => (
@@ -25,13 +29,35 @@ function storeLinks(m: MissionDetail) {
 }
 
 /** Fiche projet issue du CV : rôle, réalisations (dépliables), résultat, technologies et lien. */
-export function MissionCard({ m, compact = false, className = "", style }: { m: MissionDetail; compact?: boolean; className?: string; style?: React.CSSProperties }) {
+export function MissionCard({
+  m,
+  compact = false,
+  standalone = false,
+  className = "",
+  style,
+}: {
+  m: MissionDetail;
+  compact?: boolean;
+  /** Sur la page de la mission elle-même : pas de lien vers soi, réalisations dépliées. */
+  standalone?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  const path = missionPath(m.name);
   const links = storeLinks(m);
   const meta = [m.location, m.platforms?.join(" / ")].filter(Boolean).join(" · ");
   return (
     <article className={`flex flex-col ${className}`} style={style}>
       <div className="flex items-start justify-between gap-3">
-        <h3 className={compact ? "font-bold text-white [font-variant:small-caps]" : "title-caps text-xl"}>{m.name}</h3>
+        <h3 className={compact ? "font-bold text-white [font-variant:small-caps]" : "title-caps text-xl"}>
+          {standalone ? (
+            m.name
+          ) : (
+            <Link href={path} className="transition hover:text-brand-strong">
+              {m.name}
+            </Link>
+          )}
+        </h3>
         {m.period && <span className="shrink-0 font-mono text-[11px] text-muted">{m.period}</span>}
       </div>
       {meta && (
@@ -44,7 +70,7 @@ export function MissionCard({ m, compact = false, className = "", style }: { m: 
       <p className="mt-3 text-sm text-text/80">{m.text}</p>
 
       {m.achievements && m.achievements.length > 0 && (
-        <details className="group/d mt-3 text-sm">
+        <details className="group/d mt-3 text-sm" open={standalone}>
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 text-xs text-brand transition hover:text-brand-strong [&::-webkit-details-marker]:hidden">
             <span aria-hidden className="transition group-open/d:rotate-90">›</span>
             Réalisations ({m.achievements.length})
@@ -87,6 +113,14 @@ export function MissionCard({ m, compact = false, className = "", style }: { m: 
               </li>
             ))}
           </ul>
+        )}
+        {!standalone && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-navy/50 pt-3">
+            <Link href={path} className="inline-flex items-center gap-1 text-xs text-muted transition hover:text-white">
+              Voir la fiche <IconArrowUpRight className="size-3" />
+            </Link>
+            <ShareButtons variant="menu" url={`${site.url}${path}`} title={m.name} text={m.text} />
+          </div>
         )}
       </div>
     </article>

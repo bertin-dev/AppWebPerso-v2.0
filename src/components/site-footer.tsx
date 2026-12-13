@@ -207,6 +207,11 @@ export async function SiteFooter() {
                 </a>
               </li>
               <li>
+                <Link href="/carte" className="transition hover:text-white">
+                  Carte de visite
+                </Link>
+              </li>
+              <li>
                 <a href="/sitemap.xml" className="transition hover:text-white">
                   Plan du site
                 </a>

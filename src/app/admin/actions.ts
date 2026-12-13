@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { bool, lines, num, requireAdmin, slugify, str } from "@/lib/admin";
 import { TAGS } from "@/lib/data";
+import { toDesign } from "@/lib/cards";
 import type { FormState } from "@/lib/form-state";
 import { isPlatform } from "@/lib/site";
 import { createClient } from "@supabase/supabase-js";
@@ -842,4 +843,55 @@ export async function deleteTestimonial(form: FormData) {
   const { error } = await db.from("testimonials").delete().eq("id", num(form, "id"));
   fail(error, "Suppression du témoignage");
   updateTag(TAGS.testimonials);
+}
+
+// ------------------------------------------------------- Cartes de visite
+export async function saveBusinessCard(form: FormData) {
+  const { db } = await requireAdmin();
+  const id = num(form, "id");
+  const featured = bool(form, "featured");
+  const row = {
+    ...toDesign(Object.fromEntries(form.entries())),
+    label: str(form, "label") ?? "Carte de visite",
+    published: bool(form, "published"),
+    featured,
+    sort_order: num(form, "sort_order") ?? 0,
+    updated_at: new Date().toISOString(),
+  };
+  // Une seule carte mise en avant : on libère la place d'abord
+  if (featured) {
+    const { error } = await db.from("business_cards").update({ featured: false }).eq("featured", true).neq("id", id ?? -1);
+    fail(error, "Carte mise en avant");
+  }
+  const { data, error } = id
+    ? await db.from("business_cards").update(row).eq("id", id).select("id").single()
+    : await db.from("business_cards").insert(row).select("id").single();
+  fail(error, "Carte de visite");
+  updateTag(TAGS.cards);
+  redirect(`/admin/cartes?carte=${data!.id}&ok=1`);
+}
+
+export async function duplicateBusinessCard(form: FormData) {
+  const { db } = await requireAdmin();
+  const { data: card, error } = await db.from("business_cards").select("*").eq("id", num(form, "id")).single();
+  fail(error, "Copie de la carte");
+  const { id: _id, created_at: _c, downloads: _d, ...rest } = card as Record<string, unknown>;
+  void _id;
+  void _c;
+  void _d;
+  const { data, error: err } = await db
+    .from("business_cards")
+    .insert({ ...rest, label: `${rest.label} (copie)`, published: false, featured: false, updated_at: new Date().toISOString() })
+    .select("id")
+    .single();
+  fail(err, "Copie de la carte");
+  redirect(`/admin/cartes?carte=${data!.id}`);
+}
+
+export async function deleteBusinessCard(form: FormData) {
+  const { db } = await requireAdmin();
+  const { error } = await db.from("business_cards").delete().eq("id", num(form, "id"));
+  fail(error, "Suppression de la carte");
+  updateTag(TAGS.cards);
+  redirect("/admin/cartes");
 }

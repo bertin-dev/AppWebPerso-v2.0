@@ -9,6 +9,7 @@ import { hasLogo, TechLogo } from "@/components/tech-logo";
 import { CountUp } from "@/components/count-up";
 import { getAgenda, getMedia, getOngoingProjects, getPosts, getProjects, getTestimonials } from "@/lib/data";
 import { TestimonialCard } from "@/components/testimonial-card";
+import { BusinessCardPromo } from "@/components/business-card-promo";
 import { PLATFORMS, site, type Platform } from "@/lib/site";
 import { mediaUrl } from "@/lib/supabase/env";
 import { IconArrowRight, IconCalendar, IconCompass, IconLayers, IconCode, IconQuote, IconRocket, PLATFORM_ICONS } from "@/components/icons";
@@ -381,6 +382,9 @@ export default async function HomePage() {
           </div>
         )}
       </section>
+
+      {/* ===================================================== Carte de visite */}
+      <BusinessCardPromo className="pt-24" />
 
       {/* ================================================================ Blog */}
       {posts.length > 0 && (

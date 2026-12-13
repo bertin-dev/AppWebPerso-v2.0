@@ -2,10 +2,11 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import * as staticCv from "@/content/profile";
 import * as staticSkills from "@/content/skills";
-import type { Experience, Mission } from "@/content/profile";
+import type { Experience, Mission, MissionDetail } from "@/content/profile";
 import type { Skill, SkillGroup } from "@/content/skills";
 import { TAGS } from "./data";
 import { publicClient } from "./supabase/public";
+import { toSlug } from "./slug";
 
 export type Profile = {
   fullName: string;
@@ -192,4 +193,29 @@ export async function getCv(): Promise<Cv> {
     })),
     fromDb: true,
   });
+}
+
+/* ----------------------------------------------------------------------------
+ * Pages partageables : une mission, une entreprise
+ * -------------------------------------------------------------------------- */
+
+export type MissionEntry = { mission: MissionDetail; experience: Experience | null; slug: string };
+
+/** Toutes les missions (freelance et en entreprise), avec leur adresse ; un nom déjà vu n'est gardé qu'une fois. */
+export function allMissions(cv: Pick<Cv, "missions" | "experiences">): MissionEntry[] {
+  const seen = new Set<string>();
+  const out: MissionEntry[] = [];
+  const add = (mission: MissionEntry["mission"], experience: Experience | null) => {
+    const slug = toSlug(mission.name);
+    if (!slug || seen.has(slug)) return;
+    seen.add(slug);
+    out.push({ mission, experience, slug });
+  };
+  cv.missions.forEach((m) => add(m, null));
+  cv.experiences.forEach((e) => (e.missions ?? []).forEach((m) => add(m, e)));
+  return out;
+}
+
+export function experienceBySlug(cv: Pick<Cv, "experiences">, slug: string) {
+  return cv.experiences.find((e) => toSlug(e.company) === slug) ?? null;
 }

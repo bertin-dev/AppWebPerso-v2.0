@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/admin/accueil", label: "Accueil & à propos" },
   { href: "/admin/catalogue", label: "Services & catalogue" },
   { href: "/admin/tarifs", label: "Formules & tarifs" },
+  { href: "/admin/cartes", label: "Cartes de visite" },
   { href: "/admin/newsletter", label: "Newsletter" },
   { href: "/admin/compte", label: "Mon compte" },
 ];

@@ -156,6 +156,26 @@ export const IconCalendar = (p: P) => (
     <path d="M3 10h18M8 3v4M16 3v4" />
   </Svg>
 );
+export const IconShare = (p: P) => (
+  <Svg {...p}>
+    <circle cx="18" cy="5" r="3" />
+    <circle cx="6" cy="12" r="3" />
+    <circle cx="18" cy="19" r="3" />
+    <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+  </Svg>
+);
+export const IconDownload = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+  </Svg>
+);
+export const IconIdCard = (p: P) => (
+  <Svg {...p}>
+    <rect x="2" y="5" width="20" height="14" rx="2" />
+    <circle cx="8" cy="11" r="2" />
+    <path d="M5 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M14 10h5M14 14h3" />
+  </Svg>
+);
 export const IconBriefcase = (p: P) => (
   <Svg {...p}>
     <rect x="3" y="7" width="18" height="13" rx="2" />

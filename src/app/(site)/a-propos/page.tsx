@@ -13,6 +13,9 @@ import { IconArrowRight, IconBriefcase, IconFile, IconMapPin } from "@/component
 import { Lightbox } from "@/components/lightbox";
 import { MissionCard } from "@/components/mission-card";
 import { Markdown, SectionHeading } from "@/components/ui";
+import { ShareButtons } from "@/components/share-buttons";
+import { BusinessCardPromo } from "@/components/business-card-promo";
+import { experiencePath } from "@/lib/slug";
 
 export const metadata: Metadata = pageMetadata("/a-propos", {
   title: "À propos",
@@ -62,6 +65,9 @@ export default async function AboutPage() {
               <a href="/cv.pdf" target="_blank" className="btn-primary">
                 <IconFile className="size-4" /> Télécharger mon CV (PDF)
               </a>
+              <Link href="/carte" className="btn-secondary">
+                Ma carte de visite
+              </Link>
             </div>
           </div>
         </div>
@@ -125,9 +131,19 @@ export default async function AboutPage() {
             <li key={e.company} className="card reveal grid gap-6 p-6 md:grid-cols-[220px_1fr] md:p-8">
               <div>
                 <p className="font-mono text-xs text-brand-strong">{e.period}</p>
-                <h3 className="title-caps mt-2 text-xl">{e.company}</h3>
+                <h3 className="title-caps mt-2 text-xl">
+                  <Link href={experiencePath(e.company)} className="transition hover:text-brand-strong">
+                    {e.company}
+                  </Link>
+                </h3>
                 <p className="text-sm text-muted">{e.role}</p>
                 <p className="mt-1 text-xs text-muted">{e.place}</p>
+                <div className="mt-4 flex flex-wrap items-center gap-2">
+                  <Link href={experiencePath(e.company)} className="inline-flex items-center gap-1 text-xs text-brand transition hover:text-brand-strong">
+                    Tous les travaux <IconArrowRight className="size-3" />
+                  </Link>
+                  <ShareButtons variant="menu" url={`${site.url}${experiencePath(e.company)}`} title={`${e.role} chez ${e.company}`} text={e.summary} />
+                </div>
               </div>
               <div className="min-w-0">
                 {e.summary && <p className="text-text/85">{e.summary}</p>}
@@ -160,6 +176,8 @@ export default async function AboutPage() {
           </ol>
         </div>
       </section>
+
+      <BusinessCardPromo className="pb-24" />
 
       <section className="container-page grid gap-20 pb-8">
         <SectionHeading eyebrow="En images" title="Entreprise, communauté, école, loisirs" />

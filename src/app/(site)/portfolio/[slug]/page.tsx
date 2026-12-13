@@ -9,6 +9,7 @@ import { mediaUrl } from "@/lib/supabase/env";
 import { IconArrowLeft, IconArrowRight, IconArrowUpRight, IconCheck, PLATFORM_ICONS } from "@/components/icons";
 import { Lightbox } from "@/components/lightbox";
 import { JsonLd } from "@/components/json-ld";
+import { ShareButtons } from "@/components/share-buttons";
 import { formatDate, projectImageTransition, techList } from "@/components/ui";
 
 const PLACEHOLDER = "__aucun-projet__";
@@ -109,6 +110,12 @@ export default async function ProjectPage({ params }: PageProps<"/portfolio/[slu
                 )}
               </div>
             )}
+            <ShareButtons
+              url={`${site.url}/portfolio/${project.slug}`}
+              title={project.title}
+              text={project.seo_description || project.description}
+              className="animate-in mt-6"
+            />
           </div>
           {cover && (
             <ViewTransition name={projectImageTransition(project.id)} share="morph" default="none">

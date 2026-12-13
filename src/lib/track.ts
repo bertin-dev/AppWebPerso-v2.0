@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
  * Événements de conversion envoyés à Vercel Analytics (onglet « Events »),
  * avec la page d'où vient le visiteur : on voit quelles pages mènent à un devis.
  */
-export type Conversion = "Devis envoyé" | "Message envoyé" | "Inscription newsletter" | "Témoignage envoyé" | "Clic WhatsApp";
+export type Conversion = "Devis envoyé" | "Message envoyé" | "Inscription newsletter" | "Témoignage envoyé" | "Clic WhatsApp" | "Partage" | "Carte de visite";
 
 export function trackConversion(event: Conversion, props: Record<string, string> = {}) {
   try {

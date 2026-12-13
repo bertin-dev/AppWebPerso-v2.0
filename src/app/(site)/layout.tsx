@@ -19,6 +19,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
     { label: "M'écrire un e-mail", href: `mailto:${site.email}`, group: "Actions", hint: site.email },
     { label: "Discuter sur WhatsApp", href: site.whatsapp, group: "Actions" },
     { label: "Télécharger mon CV (PDF)", href: "/cv.pdf", group: "Actions" },
+    { label: "Ma carte de visite (PDF, contact)", href: "/carte", group: "Actions" },
     ...(site.bookingUrl ? [{ label: "Prendre rendez-vous", href: site.bookingUrl, group: "Actions" as const }] : []),
     { label: "Laisser un témoignage", href: "/temoignage", group: "Actions" },
     ...projects.map((p) => ({

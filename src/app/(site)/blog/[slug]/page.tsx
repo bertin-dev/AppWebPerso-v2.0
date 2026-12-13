@@ -7,7 +7,7 @@ import { BlogSidebar } from "@/components/blog/sidebar";
 import { BlogLayout, getBlogData, toBlogItem } from "@/components/blog-index";
 import { Comments } from "@/components/comments";
 import { Markdown } from "@/components/ui";
-import { CopyButton } from "@/components/copy-button";
+import { ShareButtons } from "@/components/share-buttons";
 import { JsonLd } from "@/components/json-ld";
 import { ViewBeacon } from "@/components/view-beacon";
 import Link from "next/link";
@@ -44,25 +44,12 @@ export async function generateMetadata({ params }: PageProps<"/blog/[slug]">): P
 }
 
 function ShareBar({ url, title }: { url: string; title: string }) {
-  const u = encodeURIComponent(url);
-  const links = [
-    ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${u}`],
-    ["X", `https://x.com/intent/post?url=${u}&text=${encodeURIComponent(title)}`],
-    ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
-  ];
   return (
     <aside className="mt-12 flex flex-wrap items-center justify-between gap-3 bg-black/20 px-4 py-2.5 text-sm">
       <span>
         Par <cite className="not-italic">bertin.dev <span className="text-muted">(Bertin Mounok)</span></cite>
       </span>
-      <span className="flex items-center gap-4">
-        <CopyButton value={url} label="Copier le lien" />
-        {links.map(([label, href]) => (
-          <a key={label} href={href} target="_blank" rel="noopener noreferrer" title={`Partager sur ${label}`} className="text-muted hover:text-brand-strong">
-            {label}
-          </a>
-        ))}
-      </span>
+      <ShareButtons url={url} title={title} label="Partager l'article" />
     </aside>
   );
 }

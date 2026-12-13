@@ -17,6 +17,15 @@ export async function requireAdmin() {
   return { db, userId, email: (claims?.claims?.email as string | undefined) ?? null };
 }
 
+/** Comme requireAdmin, sans redirection : renvoie le client si l'utilisateur est admin, sinon null (routes d'API). */
+export async function adminClientOrNull() {
+  const db = await sessionClient();
+  const { data: claims } = await db.auth.getClaims();
+  if (!claims?.claims?.sub) return null;
+  const { data: isAdmin, error } = await db.rpc("is_admin");
+  return error || !isAdmin ? null : db;
+}
+
 /** Lit un champ texte d'un FormData ; chaîne vide → null. */
 export function str(form: FormData, key: string): string | null {
   const v = form.get(key);
