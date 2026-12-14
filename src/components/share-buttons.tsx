@@ -59,7 +59,21 @@ export function ShareButtons({
   const [open, setOpen] = useState(false);
   const [native, setNative] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const list = networks(url, title, text);
+  const [link, setLink] = useState(url);
+  const list = networks(link, title, text);
+
+  // Garde-fou : un lien « localhost » vu depuis le site en ligne est réécrit avec l'adresse réelle
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        const u = new URL(url);
+        if (/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && u.origin !== location.origin) setLink(`${location.origin}${u.pathname}${u.search}${u.hash}`);
+      } catch {
+        /* adresse relative : laissée telle quelle */
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [url]);
 
   useEffect(() => {
     // Partage natif seulement sur écran tactile : sur ordinateur, la liste est plus pratique
@@ -82,7 +96,7 @@ export function ShareButtons({
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(link);
       setCopied(true);
       trackConversion("Partage", { reseau: "lien copié", cible: title });
       setTimeout(() => setCopied(false), 1800);
@@ -93,7 +107,7 @@ export function ShareButtons({
 
   const shareNative = async () => {
     try {
-      await navigator.share({ title, text, url });
+      await navigator.share({ title, text, url: link });
       trackConversion("Partage", { reseau: "natif", cible: title });
     } catch {
       /* partage annulé */

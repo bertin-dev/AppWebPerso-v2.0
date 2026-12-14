@@ -1,3 +1,17 @@
+/**
+ * Adresse publique du site, utilisée pour les liens partagés, les aperçus (Open Graph),
+ * le sitemap et les URL canoniques. Ordre : NEXT_PUBLIC_SITE_URL, sauf si elle pointe
+ * vers localhost alors qu'on tourne sur Vercel ; puis le domaine de production Vercel.
+ */
+function publicUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  const vercelHost = process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const onVercel = Boolean(process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.VERCEL);
+  if (explicit && !(onVercel && /localhost|127\.0\.0\.1/.test(explicit))) return explicit;
+  if (vercelHost) return `https://${vercelHost}`;
+  return explicit || "http://localhost:3000";
+}
+
 export const site = {
   name: "Bertin Mounok",
   title: "Bertin Mounok — Développeur Fullstack .NET, Laravel, React & Flutter",
@@ -19,7 +33,7 @@ export const site = {
     "application mobile",
     "application web",
   ],
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  url: publicUrl().replace(/\/$/, ""),
   email: "bertin.dev@outlook.fr",
   phone: "+237 694 04 89 25",
   phoneHref: "tel:+237694048925",

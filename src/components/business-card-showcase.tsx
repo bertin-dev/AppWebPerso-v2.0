@@ -106,7 +106,8 @@ export function CardShare({ card, label = "Partager ma carte" }: { card: Pick<Bu
           return new File([blob], `carte-de-visite-${face}.png`, { type: "image/png" });
         }),
       );
-      await navigator.share({ files, title, text: `${title}\n${url}` });
+      const shareUrl = /localhost/.test(url) ? `${location.origin}/carte#carte-${card.id}` : url;
+      await navigator.share({ files, title, text: `${title}\n${shareUrl}` });
       trackConversion("Partage", { reseau: "image de la carte", cible: title });
     } catch {
       /* partage annulé */
